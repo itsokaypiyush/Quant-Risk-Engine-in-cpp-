@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.16)
+project(QuantRiskEngine VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(qre
+    src/Date.cpp
+    src/MarketData.cpp
+    src/ReturnCalculator.cpp)
+target_include_directories(qre PUBLIC include)
+if(MSVC)
+    target_compile_options(qre PRIVATE /W4)
+else()
+    target_compile_options(qre PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+endif()
+
+add_executable(qre_demo apps/main.cpp)
+target_link_libraries(qre_demo PRIVATE qre)
+
+option(QRE_BUILD_TESTS "Build unit tests" ON)
+if(QRE_BUILD_TESTS)
+    include(FetchContent)
+    FetchContent_Declare(googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG v1.15.2)
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(googletest)
+    enable_testing()
+    add_executable(qre_tests tests/test_market_data.cpp)
+    target_link_libraries(qre_tests PRIVATE qre GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(qre_tests)
+endif()
