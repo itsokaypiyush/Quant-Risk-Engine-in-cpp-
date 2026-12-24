@@ -8,7 +8,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(qre
     src/Date.cpp
     src/MarketData.cpp
-    src/ReturnCalculator.cpp)
+    src/ReturnCalculator.cpp
+    src/Statistics.cpp
+    src/CovarianceCalculator.cpp)
 target_include_directories(qre PUBLIC include)
 if(MSVC)
     target_compile_options(qre PRIVATE /W4)
@@ -28,7 +30,9 @@ if(QRE_BUILD_TESTS)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
     enable_testing()
-    add_executable(qre_tests tests/test_market_data.cpp)
+    add_executable(qre_tests
+        tests/test_market_data.cpp
+        tests/test_statistics.cpp)
     target_link_libraries(qre_tests PRIVATE qre GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(qre_tests)
