@@ -7,7 +7,7 @@
 
 A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Module 1 (market data and returns) is complete. The other modules are on the roadmap below.
+> **Current stage:** Modules 1 (market data and returns) and 2 (statistical risk) are complete. The other modules are on the roadmap below.
 
 ## Architecture
 
@@ -28,7 +28,7 @@ flowchart LR
     RM --> RE
     RE --> OUT[(CSV reports)]
     classDef planned stroke-dasharray: 5 5
-    class ST,VM,RD,PF,RM,MC,RE,OUT planned
+    class VM,RD,PF,RM,MC,RE,OUT planned
 ```
 
 ## Features
@@ -38,6 +38,9 @@ flowchart LR
 - Explicit missing-data policies: `DropRow` (default) or `ForwardFill`
 - A load report counting rows read, rows dropped and values filled, with warnings
 - Simple and logarithmic returns
+- Sample mean, variance, volatility and annualised volatility
+- Covariance and correlation matrices, and beta
+- Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
 ## Quick start
@@ -85,6 +88,14 @@ date,INDEX,TECH,BANK
 | Simple | $r_t = P_t / P_{t-1} - 1$ | Aggregating across assets |
 | Log | $\ell_t = \ln(P_t / P_{t-1})$ | Aggregating across time |
 
+| Statistic | Definition |
+|---|---|
+| Sample variance | $s^2 = \frac{1}{n-1}\sum (r_t - \bar{r})^2$ |
+| Annualised volatility | $s\sqrt{252}$ for daily returns |
+| Covariance | $s_{xy} = \frac{1}{n-1}\sum (x_t - \bar{x})(y_t - \bar{y})$ |
+| Correlation | $\rho_{xy} = s_{xy} / (s_x s_y)$ |
+| Beta | $\beta = s_{am} / s_m^2$ (asset $a$, market $m$) |
+
 ## Design decisions
 
 - **Column-wise price storage** keeps each asset's history contiguous.
@@ -107,7 +118,7 @@ scripts/       sample data generator
 ## Roadmap
 
 - [x] Market data ingestion and returns
-- [ ] Statistics, covariance, correlation, beta
+- [x] Statistics, covariance, correlation, beta
 - [ ] Portfolio analytics and risk contribution
 - [ ] VaR, CVaR, drawdown, Sharpe, Sortino, tracking error
 - [ ] Rolling, EWMA, ARCH and GARCH(1,1) volatility
