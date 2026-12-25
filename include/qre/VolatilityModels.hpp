@@ -28,6 +28,23 @@ public:
                                           size_t window);
     static vector<double> rollingVolatility(const vector<double>& returns,
                                             size_t window);
+
+    // The default seed is the full-sample variance; an explicit seed supports
+    // reproducible filtering from an externally chosen starting variance.
+    static vector<double> ewmaVariance(const vector<double>& returns,
+                                       double lambda = 0.94);
+    static vector<double> ewmaVariance(const vector<double>& returns,
+                                       double lambda,
+                                       double initialVariance);
+
+    // Forecast returns contain one variance per future period.
+    static vector<double> ewmaForecast(const vector<double>& returns,
+                                       size_t horizon,
+                                       double lambda = 0.94);
+    static vector<double> ewmaForecast(const vector<double>& returns,
+                                       size_t horizon,
+                                       double lambda,
+                                       double initialVariance);
 };
 
 } // namespace qre

@@ -37,6 +37,18 @@ double sampleVariance(const vector<double>& values,
         squaredDeviations / static_cast<long double>(count - 1));
 }
 
+void validateLambda(double lambda) {
+    if (!isfinite(lambda) || lambda <= 0.0 || lambda >= 1.0) {
+        throw invalid_argument("EWMA lambda must be between 0 and 1");
+    }
+}
+
+void validateInitialVariance(double initialVariance) {
+    if (!isfinite(initialVariance) || initialVariance < 0.0) {
+        throw invalid_argument("initial variance must be finite and non-negative");
+    }
+}
+
 } // namespace
 
 vector<double> VolatilityModels::rollingVariance(
@@ -63,6 +75,59 @@ vector<double> VolatilityModels::rollingVolatility(
         variance = sqrt(variance);
     }
     return result;
+}
+
+vector<double> VolatilityModels::ewmaVariance(
+    const vector<double>& returns,
+    double lambda) {
+    validateReturns(returns, 2);
+    return ewmaVariance(returns, lambda,
+                        sampleVariance(returns, 0, returns.size()));
+}
+
+vector<double> VolatilityModels::ewmaVariance(
+    const vector<double>& returns,
+    double lambda,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateLambda(lambda);
+    validateInitialVariance(initialVariance);
+
+    vector<double> result(returns.size(), initialVariance);
+    for (size_t t = 1; t < returns.size(); ++t) {
+        result[t] = lambda * result[t - 1] +
+                    (1.0 - lambda) * returns[t - 1] * returns[t - 1];
+    }
+    return result;
+}
+
+vector<double> VolatilityModels::ewmaForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    double lambda) {
+    validateReturns(returns, 2);
+    return ewmaForecast(returns, horizon, lambda,
+                        sampleVariance(returns, 0, returns.size()));
+}
+
+vector<double> VolatilityModels::ewmaForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    double lambda,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateLambda(lambda);
+    validateInitialVariance(initialVariance);
+    if (horizon == 0) {
+        throw invalid_argument("forecast horizon must be positive");
+    }
+
+    const vector<double> filtered =
+        ewmaVariance(returns, lambda, initialVariance);
+    const double nextVariance =
+        lambda * filtered.back() +
+        (1.0 - lambda) * returns.back() * returns.back();
+    return vector<double>(horizon, nextVariance);
 }
 
 } // namespace qre
