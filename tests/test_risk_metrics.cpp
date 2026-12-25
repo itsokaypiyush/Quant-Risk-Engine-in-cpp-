@@ -18,3 +18,13 @@ TEST(RiskMetrics, HistoricalAndParametricVaR) {
               0.0);
     EXPECT_THROW(RiskMetrics::historicalVaR(returns, 1.2), invalid_argument);
 }
+
+TEST(RiskMetrics, HistoricalAndParametricCVaR) {
+    const vector<double> returns{-0.10, -0.05, -0.02, 0.01, 0.03, 0.05};
+
+    EXPECT_NEAR(RiskMetrics::historicalCVaR(returns, 0.95), 0.10, 1e-12);
+    EXPECT_NEAR(RiskMetrics::cvar(returns, 95), 0.10, 1e-12);
+    EXPECT_GT(RiskMetrics::parametricCVaR(
+                  {-0.20, -0.15, -0.10, -0.05, 0.05, 0.10}, 0.95),
+              0.0);
+}

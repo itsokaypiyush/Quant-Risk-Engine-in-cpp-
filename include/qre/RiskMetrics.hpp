@@ -21,6 +21,8 @@ public:
 
     static double historicalCVaR(const vector<double>& returns,
                                  double confidence = DefaultConfidence);
+    static double parametricCVaR(const vector<double>& returns,
+                                 double confidence = DefaultConfidence);
     static double cvar(const vector<double>& returns,
                        double confidence = DefaultConfidence);
 

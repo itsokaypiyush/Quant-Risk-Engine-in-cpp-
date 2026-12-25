@@ -143,6 +143,27 @@ double RiskMetrics::cvar(const vector<double>& returns,
     return historicalCVaR(returns, confidence);
 }
 
+double RiskMetrics::parametricCVaR(const vector<double>& returns,
+                                  double confidence) {
+    validateReturns(returns);
+    confidence = normalizeConfidence(confidence);
+    if (returns.size() < 2) {
+        throw invalid_argument("parametric CVaR requires at least two returns");
+    }
+
+    const double mean = Statistics::mean(returns);
+    const double volatility = Statistics::volatility(returns);
+    const double zScore = inverseNormalCdf(confidence);
+    const double density =
+        exp(-0.5 * zScore * zScore) / sqrt(2.0 * acos(-1.0));
+    const double expectedLoss =
+        static_cast<double>(
+            static_cast<long double>(volatility) *
+                static_cast<long double>(density /
+                                         (1.0 - confidence)) -
+            static_cast<long double>(mean));
+    return max(0.0, expectedLoss);
+}
 double RiskMetrics::maximumDrawdown(const vector<double>& prices) {
     if (prices.empty()) {
         throw invalid_argument("price series cannot be empty");
