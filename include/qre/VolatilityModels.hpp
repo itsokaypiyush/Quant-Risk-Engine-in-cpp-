@@ -63,6 +63,20 @@ public:
                                        size_t horizon,
                                        const ArchParameters& parameters,
                                        double initialVariance);
+
+    static double garchLongRunVariance(const GarchParameters& parameters);
+    static vector<double> garchVariance(const vector<double>& returns,
+                                        const GarchParameters& parameters);
+    static vector<double> garchVariance(const vector<double>& returns,
+                                        const GarchParameters& parameters,
+                                        double initialVariance);
+    static vector<double> garchForecast(const vector<double>& returns,
+                                        size_t horizon,
+                                        const GarchParameters& parameters);
+    static vector<double> garchForecast(const vector<double>& returns,
+                                        size_t horizon,
+                                        const GarchParameters& parameters,
+                                        double initialVariance);
 };
 
 } // namespace qre

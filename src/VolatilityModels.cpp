@@ -58,6 +58,16 @@ void validateArchParameters(const ArchParameters& parameters) {
     }
 }
 
+void validateGarchParameters(const GarchParameters& parameters) {
+    if (!isfinite(parameters.omega) || parameters.omega <= 0.0 ||
+        !isfinite(parameters.alpha) || parameters.alpha < 0.0 ||
+        !isfinite(parameters.beta) || parameters.beta < 0.0 ||
+        parameters.alpha + parameters.beta >= 1.0) {
+        throw invalid_argument(
+            "GARCH parameters require omega > 0, alpha and beta >= 0, and alpha + beta < 1");
+    }
+}
+
 } // namespace
 
 vector<double> VolatilityModels::rollingVariance(
@@ -190,6 +200,82 @@ vector<double> VolatilityModels::archForecast(
     for (size_t step = 1; step < horizon; ++step) {
         result[step] = parameters.omega +
                        parameters.alpha * result[step - 1];
+    }
+    return result;
+}
+
+double VolatilityModels::garchLongRunVariance(
+    const GarchParameters& parameters) {
+    validateGarchParameters(parameters);
+    return parameters.omega /
+           (1.0 - parameters.alpha - parameters.beta);
+}
+
+vector<double> VolatilityModels::garchVariance(
+    const vector<double>& returns,
+    const GarchParameters& parameters) {
+    validateReturns(returns, 2);
+    return garchVariance(returns, parameters,
+                        garchLongRunVariance(parameters));
+}
+
+vector<double> VolatilityModels::garchVariance(
+    const vector<double>& returns,
+    const GarchParameters& parameters,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateGarchParameters(parameters);
+    validateInitialVariance(initialVariance);
+
+    vector<double> result(returns.size(), initialVariance);
+    for (size_t t = 1; t < returns.size(); ++t) {
+        result[t] = parameters.omega +
+                    parameters.alpha * returns[t - 1] * returns[t - 1] +
+                    parameters.beta * result[t - 1];
+        if (!isfinite(result[t])) {
+            throw overflow_error("GARCH variance overflow");
+        }
+    }
+    return result;
+}
+
+vector<double> VolatilityModels::garchForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    const GarchParameters& parameters) {
+    validateReturns(returns, 2);
+    return garchForecast(returns, horizon, parameters,
+                        garchLongRunVariance(parameters));
+}
+
+vector<double> VolatilityModels::garchForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    const GarchParameters& parameters,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateGarchParameters(parameters);
+    validateInitialVariance(initialVariance);
+    if (horizon == 0) {
+        throw invalid_argument("forecast horizon must be positive");
+    }
+
+    const vector<double> filtered =
+        garchVariance(returns, parameters, initialVariance);
+    vector<double> result(horizon, 0.0);
+    result[0] = parameters.omega +
+                parameters.alpha * returns.back() * returns.back() +
+                parameters.beta * filtered.back();
+    if (!isfinite(result[0])) {
+        throw overflow_error("GARCH forecast variance overflow");
+    }
+    for (size_t step = 1; step < horizon; ++step) {
+        result[step] = parameters.omega +
+                       (parameters.alpha + parameters.beta) *
+                           result[step - 1];
+        if (!isfinite(result[step])) {
+            throw overflow_error("GARCH forecast variance overflow");
+        }
     }
     return result;
 }
