@@ -11,7 +11,7 @@ struct Date {
     int month{0};
     int day{0};
 
-    // Parses strict ISO-8601 "YYYY-MM-DD"; throws std::invalid_argument.
+    // Parses strict ISO-8601 "YYYY-MM-DD"; throws invalid_argument.
     static Date parse(const string& text);
     string toString() const;
 };

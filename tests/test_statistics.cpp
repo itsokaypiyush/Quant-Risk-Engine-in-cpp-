@@ -9,36 +9,36 @@ using namespace qre;
 using namespace std;
 
 TEST(Statistics, MatchesSampleCalculations) {
-    const std::vector<double> values{1.0, 2.0, 3.0, 4.0};
+    const vector<double> values{1.0, 2.0, 3.0, 4.0};
     EXPECT_DOUBLE_EQ(Statistics::mean(values), 2.5);
     EXPECT_NEAR(Statistics::variance(values), 5.0 / 3.0, 1e-12);
-    EXPECT_NEAR(Statistics::volatility(values), std::sqrt(5.0 / 3.0), 1e-12);
+    EXPECT_NEAR(Statistics::volatility(values), sqrt(5.0 / 3.0), 1e-12);
     EXPECT_NEAR(Statistics::annualizedVolatility(values),
-                std::sqrt(5.0 / 3.0) * std::sqrt(252.0), 1e-12);
+                sqrt(5.0 / 3.0) * sqrt(252.0), 1e-12);
 }
 
 TEST(Statistics, RejectsInsufficientOrNonFiniteObservations) {
-    EXPECT_THROW(Statistics::mean({}), std::invalid_argument);
-    EXPECT_THROW(Statistics::variance({1.0}), std::invalid_argument);
-    EXPECT_THROW(Statistics::mean({1.0, std::numeric_limits<double>::infinity()}),
-                 std::invalid_argument);
+    EXPECT_THROW(Statistics::mean({}), invalid_argument);
+    EXPECT_THROW(Statistics::variance({1.0}), invalid_argument);
+    EXPECT_THROW(Statistics::mean({1.0, numeric_limits<double>::infinity()}),
+                 invalid_argument);
 }
 
 TEST(Statistics, PreservesPrecisionForLargeOffsetValues) {
-    const std::vector<double> values{1.0e16, 1.0e16 + 2.0, 1.0e16 + 4.0, 1.0e16 + 6.0};
+    const vector<double> values{1.0e16, 1.0e16 + 2.0, 1.0e16 + 4.0, 1.0e16 + 6.0};
     EXPECT_NEAR(Statistics::variance(values), 20.0 / 3.0, 1e-12);
 }
 
 TEST(CovarianceCalculator, CalculatesCovarianceCorrelationAndBeta) {
-    const std::vector<double> asset{1.0, 2.0, 3.0};
-    const std::vector<double> market{2.0, 4.0, 6.0};
+    const vector<double> asset{1.0, 2.0, 3.0};
+    const vector<double> market{2.0, 4.0, 6.0};
     EXPECT_NEAR(CovarianceCalculator::covariance(asset, market), 2.0, 1e-12);
     EXPECT_NEAR(CovarianceCalculator::correlation(asset, market), 1.0, 1e-12);
     EXPECT_NEAR(CovarianceCalculator::beta(market, asset), 2.0, 1e-12);
 }
 
 TEST(CovarianceCalculator, BuildsSymmetricMatrices) {
-    const std::vector<std::vector<double>> series{
+    const vector<vector<double>> series{
         {1.0, 2.0, 3.0}, {2.0, 4.0, 6.0}, {3.0, 2.0, 1.0}};
 
     const auto covariance = CovarianceCalculator::covarianceMatrix(series);
@@ -54,13 +54,13 @@ TEST(CovarianceCalculator, BuildsSymmetricMatrices) {
 }
 
 TEST(CovarianceCalculator, RejectsInvalidInputsAndUndefinedMeasures) {
-    EXPECT_THROW(CovarianceCalculator::covariance({1.0, 2.0}, {1.0}), std::invalid_argument);
-    EXPECT_THROW(CovarianceCalculator::covariance({1.0}, {1.0}), std::invalid_argument);
+    EXPECT_THROW(CovarianceCalculator::covariance({1.0, 2.0}, {1.0}), invalid_argument);
+    EXPECT_THROW(CovarianceCalculator::covariance({1.0}, {1.0}), invalid_argument);
     EXPECT_THROW(CovarianceCalculator::correlation({2.0, 2.0}, {1.0, 2.0}),
-                 std::domain_error);
-    EXPECT_THROW(CovarianceCalculator::beta({1.0, 2.0}, {3.0, 3.0}), std::domain_error);
+                 domain_error);
+    EXPECT_THROW(CovarianceCalculator::beta({1.0, 2.0}, {3.0, 3.0}), domain_error);
     EXPECT_THROW(CovarianceCalculator::correlationMatrix({{1.0, 1.0}}),
-                 std::domain_error);
+                 domain_error);
     EXPECT_THROW(CovarianceCalculator::covarianceMatrix({{1.0, 2.0}, {1.0}}),
-                 std::invalid_argument);
+                 invalid_argument);
 }
