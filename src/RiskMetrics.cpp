@@ -189,6 +189,10 @@ double RiskMetrics::maximumDrawdown(const vector<double>& prices) {
     return maximumLoss;
 }
 
+double RiskMetrics::maxDrawdown(const vector<double>& prices) {
+    return maximumDrawdown(prices);
+}
+
 double RiskMetrics::sharpeRatio(const vector<double>& returns,
                                 double riskFreeRate,
                                 size_t periodsPerYear) {

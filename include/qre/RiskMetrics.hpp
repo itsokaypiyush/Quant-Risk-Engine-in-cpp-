@@ -28,6 +28,7 @@ public:
 
     // Prices or portfolio wealth values are used to find peak-to-trough losses.
     static double maximumDrawdown(const vector<double>& prices);
+    static double maxDrawdown(const vector<double>& prices);
 
     // riskFreeRate is the per-period rate; annualization assumes 252 periods.
     static double sharpeRatio(const vector<double>& returns,

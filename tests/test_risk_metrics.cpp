@@ -28,3 +28,12 @@ TEST(RiskMetrics, HistoricalAndParametricCVaR) {
                   {-0.20, -0.15, -0.10, -0.05, 0.05, 0.10}, 0.95),
               0.0);
 }
+
+TEST(RiskMetrics, MaximumDrawdownUsesPeakToTroughLoss) {
+    const vector<double> prices{100.0, 120.0, 90.0, 110.0, 80.0};
+
+    EXPECT_NEAR(RiskMetrics::maximumDrawdown(prices),
+                (120.0 - 80.0) / 120.0, 1e-12);
+    EXPECT_NEAR(RiskMetrics::maxDrawdown(prices),
+                (120.0 - 80.0) / 120.0, 1e-12);
+}
