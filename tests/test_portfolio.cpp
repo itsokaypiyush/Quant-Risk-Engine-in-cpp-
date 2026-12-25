@@ -15,13 +15,13 @@ TEST(Portfolio, CalculatesTwoAssetMetricsByHand) {
         {0.0100, 0.0900}};
 
     EXPECT_NEAR(portfolio.expectedReturn(meanReturns), 0.14, 1e-12);
-    EXPECT_NEAR(portfolio.variance(covariance), 0.0334, 1e-12);
+    EXPECT_NEAR(portfolio.variance(covariance), 0.0336, 1e-12);
 
     const double volatility = portfolio.volatility(covariance);
-    EXPECT_NEAR(volatility, sqrt(0.0334), 1e-12);
+    EXPECT_NEAR(volatility, sqrt(0.0336), 1e-12);
 
     const vector<double> marginal = portfolio.marginalRiskContributions(covariance);
-    EXPECT_NEAR(marginal[0], 0.034 / volatility, 1e-12);
+    EXPECT_NEAR(marginal[0], 0.028 / volatility, 1e-12);
     EXPECT_NEAR(marginal[1], 0.042 / volatility, 1e-12);
 
     const vector<double> contributions = portfolio.riskContributions(covariance);
