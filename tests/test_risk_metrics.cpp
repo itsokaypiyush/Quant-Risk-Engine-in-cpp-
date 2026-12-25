@@ -56,3 +56,17 @@ TEST(RiskMetrics, SharpeAndSortinoRatios) {
     EXPECT_NEAR(RiskMetrics::sortinoRatio(returns, 0.0, 252),
                 expectedSortino, 1e-12);
 }
+
+TEST(RiskMetrics, TrackingErrorUsesActiveReturnVolatility) {
+    const vector<double> portfolioReturns{0.12, 0.08, -0.02, 0.05};
+    const vector<double> benchmarkReturns{0.10, 0.10, 0.00, 0.02};
+
+    const double expected =
+        Statistics::volatility({0.02, -0.02, -0.02, 0.03}) * sqrt(252.0);
+    EXPECT_NEAR(RiskMetrics::trackingError(
+                    portfolioReturns, benchmarkReturns, 252),
+                expected, 1e-12);
+
+    EXPECT_THROW(RiskMetrics::trackingError({0.01}, {0.01, 0.02}),
+                 invalid_argument);
+}
