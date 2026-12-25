@@ -7,7 +7,7 @@
 
 A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), 3 (portfolio analytics), and 4 (risk metrics) are complete. The other modules are on the roadmap below.
+> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), 3 (portfolio analytics), 4 (risk metrics), and 5 (volatility modelling) are complete. The other modules are on the roadmap below.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ Solid boxes are built; dashed boxes are planned.
 flowchart LR
     CSV[(CSV prices)] --> MD[MarketData] --> RC[ReturnCalculator]
     RC --> ST[Statistics and Covariance]
-    RC --> VM[Volatility Models]
+    RC --> VM[VolatilityModels]
     RC --> RD[Regime Detector]
     ST --> PF[Portfolio]
     PF --> RM[RiskMetrics Service]
@@ -29,7 +29,7 @@ flowchart LR
     RM --> RE
     RE --> OUT[(CSV reports)]
     classDef planned stroke-dasharray: 5 5
-    class VM,RD,MC,RE,RP,OUT planned
+    class RD,MC,RE,RP,OUT planned
 ```
 
 ## Features
@@ -47,6 +47,8 @@ flowchart LR
 - Historical and parametric VaR with configurable confidence
 - Historical and parametric CVaR reported as positive losses
 - Maximum drawdown, Sharpe ratio, Sortino ratio and tracking error
+- Rolling volatility, EWMA, ARCH(1), and GARCH(1,1)
+- Multi-period conditional-variance forecasts and constrained GARCH fitting
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -91,6 +93,14 @@ const double tailLoss =
 const double maxLoss =
     qre::RiskMetrics::maximumDrawdown(
         {100.0, 105.0, 95.0, 110.0});
+
+const auto ewmaVariance =
+    qre::VolatilityModels::ewmaVariance(simpleReturns, 0.94);
+const qre::GarchParameters parameters{0.000002, 0.08, 0.90};
+const auto varianceForecast =
+    qre::VolatilityModels::garchForecast(simpleReturns, 5, parameters);
+const qre::GarchFit fit =
+    qre::VolatilityModels::fitGarch(simpleReturns);
 ```
 
 Input format (use split- and dividend-adjusted prices):
@@ -126,11 +136,29 @@ date,INDEX,TECH,BANK
 | Sortino ratio | $(\bar r-r_t)/DD_t\times\sqrt{252}$ |
 | Tracking error | Annualised volatility of portfolio returns minus benchmark returns |
 
+| Volatility model | Conditional variance |
+|---|---|
+| Rolling | Sample variance of the latest N returns |
+| EWMA | $\sigma_t^2 = \lambda\sigma_{t-1}^2 + (1-\lambda)r_{t-1}^2$ |
+| ARCH(1) | $\sigma_t^2 = \omega + \alpha r_{t-1}^2$ |
+| GARCH(1,1) | $\sigma_t^2 = \omega + \alpha r_{t-1}^2 + \beta\sigma_{t-1}^2$ |
+
+The recursive models assume daily simple returns with a mean near zero.
+EWMA defaults to $\lambda=0.94$. The first filtered variance is initialized
+from the full-sample variance unless an explicit seed is supplied; for
+online filtering, supply an initial variance based only on available history.
+GARCH requires $\omega>0$, $\alpha,\beta\geq0$, and $\alpha+\beta<1$; its
+long-run variance is $\omega/(1-\alpha-\beta)$. Multi-step forecasts use
+expected future squared returns and therefore decay toward that long-run level.
+GARCH fitting uses Gaussian quasi-maximum likelihood and a constrained,
+multi-start Nelder-Mead search without adding an optimizer dependency.
+
 ## Design decisions
 
 - **Column-wise price storage** keeps each asset's history contiguous.
 - **Corrupt data throws** an exception instead of being silently repaired.
 - **Rows with gaps are dropped by default**, because forward filling adds artificial zero returns. The trade-off is that the next return spans more than one day.
+- **Analytics are layered:** return generation is separate from stateless risk and volatility services; model parameters and forecast outputs are explicit values.
 
 Loading R rows of A assets takes O(RA + R log R) time and O(RA) space. Return calculation is O(n).
 
@@ -151,7 +179,7 @@ scripts/       sample data generator
 - [x] Statistics, covariance, correlation, beta
 - [x] Portfolio analytics and risk contribution
 - [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
-- [ ] Rolling, EWMA, ARCH and GARCH(1,1) volatility
+- [x] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [ ] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
 - [ ] Risk reports and alerts
 

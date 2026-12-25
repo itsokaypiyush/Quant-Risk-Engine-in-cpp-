@@ -490,7 +490,6 @@ GarchFit VolatilityModels::fitGarch(const vector<double>& returns,
     GarchFit bestFit{};
     bestFit.logLikelihood = -numeric_limits<double>::infinity();
     size_t totalIterations = 0;
-    bool anyConverged = false;
     const array<double, 3> alphaSeeds{0.04, 0.10, 0.18};
     const array<double, 3> persistenceSeeds{0.90, 0.95, 0.98};
     const double epsilon = 1e-6;
@@ -511,7 +510,6 @@ GarchFit VolatilityModels::fitGarch(const vector<double>& returns,
             GarchFit fit = optimizeGarchStart(
                 returns, varianceScale, startingPoint, maxIterations, tolerance);
             totalIterations += fit.iterations;
-            anyConverged = anyConverged || fit.converged;
             if (fit.logLikelihood > bestFit.logLikelihood) {
                 bestFit = fit;
             }
@@ -519,7 +517,6 @@ GarchFit VolatilityModels::fitGarch(const vector<double>& returns,
     }
 
     bestFit.iterations = totalIterations;
-    bestFit.converged = anyConverged;
     return bestFit;
 }
 
