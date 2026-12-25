@@ -10,7 +10,8 @@ add_library(qre
     src/MarketData.cpp
     src/ReturnCalculator.cpp
     src/Statistics.cpp
-    src/CovarianceCalculator.cpp)
+    src/CovarianceCalculator.cpp
+    src/Portfolio.cpp)
 target_include_directories(qre PUBLIC include)
 if(MSVC)
     target_compile_options(qre PRIVATE /W4)
@@ -32,7 +33,8 @@ if(QRE_BUILD_TESTS)
     enable_testing()
     add_executable(qre_tests
         tests/test_market_data.cpp
-        tests/test_statistics.cpp)
+        tests/test_statistics.cpp
+        tests/test_portfolio.cpp)
     target_link_libraries(qre_tests PRIVATE qre GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(qre_tests)

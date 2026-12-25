@@ -7,7 +7,7 @@
 
 A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Modules 1 (market data and returns) and 2 (statistical risk) are complete. The other modules are on the roadmap below.
+> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), and 3 (portfolio analytics) are complete. The other modules are on the roadmap below.
 
 ## Architecture
 
@@ -40,6 +40,9 @@ flowchart LR
 - Simple and logarithmic returns
 - Sample mean, variance, volatility and annualised volatility
 - Covariance and correlation matrices, and beta
+- Portfolio expected return and variance
+- Portfolio volatility, marginal risk, risk contributions and diversification ratio
+- Gross and net exposure reporting for long and short positions
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -119,7 +122,7 @@ scripts/       sample data generator
 
 - [x] Market data ingestion and returns
 - [x] Statistics, covariance, correlation, beta
-- [ ] Portfolio analytics and risk contribution
+- [x] Portfolio analytics and risk contribution
 - [ ] VaR, CVaR, drawdown, Sharpe, Sortino, tracking error
 - [ ] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [ ] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
