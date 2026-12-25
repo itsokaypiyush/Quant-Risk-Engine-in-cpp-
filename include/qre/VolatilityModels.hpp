@@ -77,6 +77,12 @@ public:
                                         size_t horizon,
                                         const GarchParameters& parameters,
                                         double initialVariance);
+
+    // Gaussian quasi-maximum likelihood with a constrained Nelder-Mead search.
+    // Returns the best finite fit; converged indicates the stopping criterion.
+    static GarchFit fitGarch(const vector<double>& returns,
+                             size_t maxIterations = 3000,
+                             double tolerance = 1e-8);
 };
 
 } // namespace qre
