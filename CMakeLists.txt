@@ -12,7 +12,8 @@ add_library(qre
     src/Statistics.cpp
     src/CovarianceCalculator.cpp
     src/Portfolio.cpp
-    src/RiskMetrics.cpp)
+    src/RiskMetrics.cpp
+    src/VolatilityModels.cpp)
 target_include_directories(qre PUBLIC include)
 if(MSVC)
     target_compile_options(qre PRIVATE /W4)
