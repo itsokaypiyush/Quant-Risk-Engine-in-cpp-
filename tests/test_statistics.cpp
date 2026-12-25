@@ -1,14 +1,12 @@
 #include <gtest/gtest.h>
 
-#include <cmath>
-#include <limits>
-#include <stdexcept>
-#include <vector>
+#include <bits/stdc++.h>
 
 #include "qre/CovarianceCalculator.hpp"
 #include "qre/Statistics.hpp"
 
 using namespace qre;
+using namespace std;
 
 TEST(Statistics, MatchesSampleCalculations) {
     const std::vector<double> values{1.0, 2.0, 3.0, 4.0};

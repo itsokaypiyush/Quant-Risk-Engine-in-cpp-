@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 
-#include <cmath>
-#include <sstream>
+#include <bits/stdc++.h>
 
 #include "qre/MarketData.hpp"
 #include "qre/ReturnCalculator.hpp"
 
 using namespace qre;
+using namespace std;
 
 namespace {
 MarketData load(const std::string& csv, MissingPolicy p = MissingPolicy::DropRow) {

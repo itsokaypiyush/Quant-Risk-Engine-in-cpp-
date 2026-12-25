@@ -1,22 +1,24 @@
 #pragma once
 
-#include <vector>
+#include <bits/stdc++.h>
+
+using namespace std;
 
 namespace qre {
 
 class CovarianceCalculator {
 public:
-    // Correlation throws std::domain_error when either series has zero variance.
-    static double covariance(const std::vector<double>& x, const std::vector<double>& y);
-    static double correlation(const std::vector<double>& x, const std::vector<double>& y);
+    // Correlation throws domain_error when either series has zero variance.
+    static double covariance(const vector<double>& x, const vector<double>& y);
+    static double correlation(const vector<double>& x, const vector<double>& y);
 
     // Each input vector is one asset's time series.
-    static std::vector<std::vector<double>> covarianceMatrix(
-        const std::vector<std::vector<double>>& series);
-    static std::vector<std::vector<double>> correlationMatrix(
-        const std::vector<std::vector<double>>& series);
+    static vector<vector<double>> covarianceMatrix(
+        const vector<vector<double>>& series);
+    static vector<vector<double>> correlationMatrix(
+        const vector<vector<double>>& series);
 
-    static double beta(const std::vector<double>& asset, const std::vector<double>& market);
+    static double beta(const vector<double>& asset, const vector<double>& market);
 };
 
 }  // namespace qre
