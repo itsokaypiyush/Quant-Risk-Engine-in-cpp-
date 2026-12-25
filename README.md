@@ -7,7 +7,7 @@
 
 A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), and 3 (portfolio analytics) are complete. The other modules are on the roadmap below.
+> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), 3 (portfolio analytics), and 4 (risk metrics) are complete. The other modules are on the roadmap below.
 
 ## Architecture
 
@@ -20,7 +20,8 @@ flowchart LR
     RC --> VM[Volatility Models]
     RC --> RD[Regime Detector]
     ST --> PF[Portfolio]
-    PF --> RM[Risk Metrics]
+    PF --> RM[RiskMetrics Service]
+    RM --> RP[Reporting Layer]
     PF --> MC[Monte Carlo]
     MC --> RM
     VM --> RE[Risk Engine]
@@ -28,7 +29,7 @@ flowchart LR
     RM --> RE
     RE --> OUT[(CSV reports)]
     classDef planned stroke-dasharray: 5 5
-    class VM,RD,PF,RM,MC,RE,OUT planned
+    class VM,RD,MC,RE,RP,OUT planned
 ```
 
 ## Features
@@ -43,6 +44,9 @@ flowchart LR
 - Portfolio expected return and variance
 - Portfolio volatility, marginal risk, risk contributions and diversification ratio
 - Gross and net exposure reporting for long and short positions
+- Historical and parametric VaR with configurable confidence
+- Historical and parametric CVaR reported as positive losses
+- Maximum drawdown, Sharpe ratio, Sortino ratio and tracking error
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -70,10 +74,23 @@ Run the demo from the repository root:
 ```cpp
 #include "qre/MarketData.hpp"
 #include "qre/ReturnCalculator.hpp"
+#include "qre/RiskMetrics.hpp"
+
+using namespace std;
 
 const auto data = qre::MarketData::fromFile("data/sample_prices.csv");
 const auto returns = qre::ReturnCalculator::compute(
-    data.prices("TECH"), qre::ReturnType::Log);
+    data.prices("TECH"), qre::ReturnType::Simple);
+
+// Module 4 assumes portfolio/simple-return observations.
+const vector<double> simpleReturns{0.01, -0.02, 0.03, -0.01};
+const double historicalLoss =
+    qre::RiskMetrics::historicalVaR(simpleReturns, 0.95);
+const double tailLoss =
+    qre::RiskMetrics::cvar(simpleReturns, 0.95);
+const double maxLoss =
+    qre::RiskMetrics::maximumDrawdown(
+        {100.0, 105.0, 95.0, 110.0});
 ```
 
 Input format (use split- and dividend-adjusted prices):
@@ -99,6 +116,16 @@ date,INDEX,TECH,BANK
 | Correlation | $\rho_{xy} = s_{xy} / (s_x s_y)$ |
 | Beta | $\beta = s_{am} / s_m^2$ (asset $a$, market $m$) |
 
+| Risk metric | Definition |
+|---|---|
+| Historical VaR | Positive loss of the `(1 - confidence)` empirical percentile |
+| Parametric VaR | $\max(0,\,-(\mu-z_\alpha\sigma))$ |
+| CVaR | Average positive loss beyond the VaR tail |
+| Maximum drawdown | $\max_t (peak_t-price_t)/peak_t$ |
+| Sharpe ratio | $(\bar r-r_f)/s_r\times\sqrt{252}$ |
+| Sortino ratio | $(\bar r-r_t)/DD_t\times\sqrt{252}$ |
+| Tracking error | Annualised volatility of portfolio returns minus benchmark returns |
+
 ## Design decisions
 
 - **Column-wise price storage** keeps each asset's history contiguous.
@@ -123,7 +150,7 @@ scripts/       sample data generator
 - [x] Market data ingestion and returns
 - [x] Statistics, covariance, correlation, beta
 - [x] Portfolio analytics and risk contribution
-- [ ] VaR, CVaR, drawdown, Sharpe, Sortino, tracking error
+- [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
 - [ ] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [ ] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
 - [ ] Risk reports and alerts
