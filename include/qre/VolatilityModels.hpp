@@ -12,6 +12,11 @@ struct GarchParameters {
     double beta{0.0};
 };
 
+struct ArchParameters {
+    double omega{0.0};
+    double alpha{0.0};
+};
+
 struct GarchFit {
     GarchParameters parameters;
     double logLikelihood{0.0};
@@ -44,6 +49,19 @@ public:
     static vector<double> ewmaForecast(const vector<double>& returns,
                                        size_t horizon,
                                        double lambda,
+                                       double initialVariance);
+
+    static vector<double> archVariance(const vector<double>& returns,
+                                       const ArchParameters& parameters);
+    static vector<double> archVariance(const vector<double>& returns,
+                                       const ArchParameters& parameters,
+                                       double initialVariance);
+    static vector<double> archForecast(const vector<double>& returns,
+                                       size_t horizon,
+                                       const ArchParameters& parameters);
+    static vector<double> archForecast(const vector<double>& returns,
+                                       size_t horizon,
+                                       const ArchParameters& parameters,
                                        double initialVariance);
 };
 

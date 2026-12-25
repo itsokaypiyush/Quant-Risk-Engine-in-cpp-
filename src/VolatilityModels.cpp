@@ -49,6 +49,15 @@ void validateInitialVariance(double initialVariance) {
     }
 }
 
+void validateArchParameters(const ArchParameters& parameters) {
+    if (!isfinite(parameters.omega) || parameters.omega <= 0.0 ||
+        !isfinite(parameters.alpha) || parameters.alpha < 0.0 ||
+        parameters.alpha >= 1.0) {
+        throw invalid_argument(
+            "ARCH parameters require omega > 0 and 0 <= alpha < 1");
+    }
+}
+
 } // namespace
 
 vector<double> VolatilityModels::rollingVariance(
@@ -128,6 +137,61 @@ vector<double> VolatilityModels::ewmaForecast(
         lambda * filtered.back() +
         (1.0 - lambda) * returns.back() * returns.back();
     return vector<double>(horizon, nextVariance);
+}
+
+vector<double> VolatilityModels::archVariance(
+    const vector<double>& returns,
+    const ArchParameters& parameters) {
+    validateReturns(returns, 2);
+    return archVariance(returns, parameters,
+                        sampleVariance(returns, 0, returns.size()));
+}
+
+vector<double> VolatilityModels::archVariance(
+    const vector<double>& returns,
+    const ArchParameters& parameters,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateArchParameters(parameters);
+    validateInitialVariance(initialVariance);
+
+    vector<double> result(returns.size(), initialVariance);
+    for (size_t t = 1; t < returns.size(); ++t) {
+        result[t] = parameters.omega +
+                    parameters.alpha * returns[t - 1] * returns[t - 1];
+    }
+    return result;
+}
+
+vector<double> VolatilityModels::archForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    const ArchParameters& parameters) {
+    validateReturns(returns, 2);
+    return archForecast(returns, horizon, parameters,
+                        sampleVariance(returns, 0, returns.size()));
+}
+
+vector<double> VolatilityModels::archForecast(
+    const vector<double>& returns,
+    size_t horizon,
+    const ArchParameters& parameters,
+    double initialVariance) {
+    validateReturns(returns, 1);
+    validateArchParameters(parameters);
+    validateInitialVariance(initialVariance);
+    if (horizon == 0) {
+        throw invalid_argument("forecast horizon must be positive");
+    }
+
+    vector<double> result(horizon, 0.0);
+    result[0] = parameters.omega +
+                parameters.alpha * returns.back() * returns.back();
+    for (size_t step = 1; step < horizon; ++step) {
+        result[step] = parameters.omega +
+                       parameters.alpha * result[step - 1];
+    }
+    return result;
 }
 
 } // namespace qre
