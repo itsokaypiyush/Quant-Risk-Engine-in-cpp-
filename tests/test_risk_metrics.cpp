@@ -3,6 +3,7 @@
 #include <bits/stdc++.h>
 
 #include "qre/RiskMetrics.hpp"
+#include "qre/Statistics.hpp"
 
 using namespace qre;
 using namespace std;
@@ -36,4 +37,22 @@ TEST(RiskMetrics, MaximumDrawdownUsesPeakToTroughLoss) {
                 (120.0 - 80.0) / 120.0, 1e-12);
     EXPECT_NEAR(RiskMetrics::maxDrawdown(prices),
                 (120.0 - 80.0) / 120.0, 1e-12);
+}
+
+TEST(RiskMetrics, SharpeAndSortinoRatios) {
+    const vector<double> returns{-0.02, 0.01, 0.03, -0.01};
+
+    const double mean = Statistics::mean(returns);
+    const double volatility = Statistics::volatility(returns);
+    const double expectedSharpe =
+        (mean / volatility) * sqrt(252.0);
+    EXPECT_NEAR(RiskMetrics::sharpeRatio(returns, 0.0, 252),
+                expectedSharpe, 1e-12);
+
+    const double downsideDeviation =
+        sqrt((0.0004 + 0.0001) / 4.0);
+    const double expectedSortino =
+        (mean / downsideDeviation) * sqrt(252.0);
+    EXPECT_NEAR(RiskMetrics::sortinoRatio(returns, 0.0, 252),
+                expectedSortino, 1e-12);
 }
