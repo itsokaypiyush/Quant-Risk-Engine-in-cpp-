@@ -7,7 +7,7 @@
 
 A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Modules 1 (market data and returns), 2 (statistical risk), 3 (portfolio analytics), 4 (risk metrics), and 5 (volatility modelling) are complete. The other modules are on the roadmap below.
+> **Current stage:** Modules 1–6 are complete, including advanced risk modelling. Reporting and alerts remain on the roadmap.
 
 ## Architecture
 
@@ -18,18 +18,20 @@ flowchart LR
     CSV[(CSV prices)] --> MD[MarketData] --> RC[ReturnCalculator]
     RC --> ST[Statistics and Covariance]
     RC --> VM[VolatilityModels]
-    RC --> RD[Regime Detector]
     ST --> PF[Portfolio]
     PF --> RM[RiskMetrics Service]
     RM --> RP[Reporting Layer]
     PF --> MC[Monte Carlo]
     MC --> RM
     VM --> RE[Risk Engine]
-    RD --> RE
+    VM --> SV[Stochastic Volatility]
+    RC --> HMM[HMM Regimes]
+    HMM --> RE
+    RM --> EVT[Extreme Value Theory]
     RM --> RE
     RE --> OUT[(CSV reports)]
     classDef planned stroke-dasharray: 5 5
-    class RD,MC,RE,RP,OUT planned
+    class RE,RP,OUT planned
 ```
 
 ## Features
@@ -52,6 +54,7 @@ flowchart LR
 - Seeded correlated Monte Carlo return paths with portfolio VaR and CVaR
 - Generalized Pareto tail fitting for configurable-threshold EVT VaR and CVaR
 - Two-state Gaussian HMM regime fitting with filtered state probabilities
+- Seeded Heston stochastic-volatility paths using full truncation
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -172,6 +175,11 @@ multi-start Baum-Welch fitting. `HiddenMarkovModel::filter` returns filtered
 state probabilities using observations only through each time step; use these
 probabilities rather than smoothed probabilities in historical tests.
 
+Heston simulation uses correlated return/variance shocks and the full
+truncation Euler scheme: negative variance states are retained internally for
+the variance update but truncated to zero for drift, diffusion, and reported
+conditional variance. The supplied time step controls the model's time units.
+
 ## Design decisions
 
 - **Column-wise price storage** keeps each asset's history contiguous.
@@ -199,7 +207,7 @@ scripts/       sample data generator
 - [x] Portfolio analytics and risk contribution
 - [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
 - [x] Rolling, EWMA, ARCH and GARCH(1,1) volatility
-- [ ] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
+- [x] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
 - [ ] Risk reports and alerts
 
 ## Sample data

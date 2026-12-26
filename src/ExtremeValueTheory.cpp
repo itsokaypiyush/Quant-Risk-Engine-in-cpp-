@@ -139,7 +139,7 @@ void validateFit(const GeneralizedParetoFit& fit) {
         !isfinite(fit.scale) || fit.scale <= 0.0 ||
         !isfinite(fit.exceedanceProbability) ||
         fit.exceedanceProbability <= 0.0 ||
-        fit.exceedanceProbability >= 1.0 ||
+        fit.exceedanceProbability > 1.0 ||
         fit.tailObservations == 0 ||
         fit.totalObservations < fit.tailObservations) {
         throw invalid_argument("invalid Generalized Pareto fit");

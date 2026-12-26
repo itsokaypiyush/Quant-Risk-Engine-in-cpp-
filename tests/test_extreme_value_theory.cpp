@@ -42,3 +42,18 @@ TEST(ExtremeValueTheory, RejectsTooFewTailLossesAndInvalidExtrapolation) {
                      {2.0, 1.2, 1.0, 0.1, 10, 100}, 0.995),
                  domain_error);
 }
+
+TEST(ExtremeValueTheory, SupportsThresholdsBelowEveryObservedLoss) {
+    mt19937_64 generator(42);
+    exponential_distribution<double> exponential(2.0);
+    vector<double> losses;
+    losses.reserve(1000);
+    for (size_t i = 0; i < 1000; ++i) {
+        losses.push_back(exponential(generator));
+    }
+
+    const GeneralizedParetoFit fit =
+        ExtremeValueTheory::fit(losses, -1.0, 100);
+    EXPECT_DOUBLE_EQ(fit.exceedanceProbability, 1.0);
+    EXPECT_GT(ExtremeValueTheory::valueAtRisk(fit, 0.99), -1.0);
+}
