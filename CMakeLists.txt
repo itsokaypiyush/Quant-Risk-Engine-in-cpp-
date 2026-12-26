@@ -14,7 +14,8 @@ add_library(qre
     src/Portfolio.cpp
     src/RiskMetrics.cpp
     src/VolatilityModels.cpp
-    src/MonteCarlo.cpp)
+    src/MonteCarlo.cpp
+    src/ExtremeValueTheory.cpp)
 target_include_directories(qre PUBLIC include)
 if(MSVC)
     target_compile_options(qre PRIVATE /W4)
@@ -40,7 +41,8 @@ if(QRE_BUILD_TESTS)
         tests/test_portfolio.cpp
         tests/test_risk_metrics.cpp
         tests/test_volatility_models.cpp
-        tests/test_monte_carlo.cpp)
+        tests/test_monte_carlo.cpp
+        tests/test_extreme_value_theory.cpp)
     target_link_libraries(qre_tests PRIVATE qre GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(qre_tests)

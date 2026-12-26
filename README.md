@@ -50,6 +50,7 @@ flowchart LR
 - Rolling volatility, EWMA, ARCH(1), and GARCH(1,1)
 - Multi-period conditional-variance forecasts and constrained GARCH fitting
 - Seeded correlated Monte Carlo return paths with portfolio VaR and CVaR
+- Generalized Pareto tail fitting for configurable-threshold EVT VaR and CVaR
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -159,6 +160,11 @@ generate correlated multivariate-normal one-period returns. Portfolio outcomes
 are the weighted arithmetic sum over each simulated horizon; VaR and CVaR are
 reported as positive losses. A fixed seed reproduces paths, and the covariance
 input must be symmetric and positive semidefinite.
+
+Extreme Value Theory fits a Generalized Pareto distribution to losses strictly
+above a caller-supplied threshold. The default minimum of 20 exceedances guards
+against fitting an unusably small tail sample; confidence quantiles must lie
+beyond that threshold. EVT CVaR is finite only when the fitted shape is below 1.
 
 ## Design decisions
 

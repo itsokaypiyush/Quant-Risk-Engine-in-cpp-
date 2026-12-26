@@ -1,0 +1,44 @@
+#include <gtest/gtest.h>
+
+#include <bits/stdc++.h>
+
+#include "qre/ExtremeValueTheory.hpp"
+
+using namespace qre;
+using namespace std;
+
+TEST(ExtremeValueTheory, FitsExponentialTailAndExtrapolatesVaR) {
+    mt19937_64 generator(937);
+    exponential_distribution<double> exponential(1.0 / 0.02);
+    vector<double> losses;
+    losses.reserve(10000);
+    for (size_t i = 0; i < 10000; ++i) {
+        losses.push_back(exponential(generator));
+    }
+
+    const GeneralizedParetoFit fit =
+        ExtremeValueTheory::fit(losses, 0.04, 100);
+    EXPECT_GE(fit.tailObservations, 100u);
+    EXPECT_GT(fit.scale, 0.0);
+    EXPECT_NEAR(fit.shape, 0.0, 0.15);
+    const double valueAtRisk =
+        ExtremeValueTheory::valueAtRisk(fit, 0.995);
+    const double conditionalValueAtRisk =
+        ExtremeValueTheory::conditionalValueAtRisk(fit, 0.995);
+    EXPECT_GT(valueAtRisk, fit.threshold);
+    EXPECT_GT(conditionalValueAtRisk, valueAtRisk);
+}
+
+TEST(ExtremeValueTheory, RejectsTooFewTailLossesAndInvalidExtrapolation) {
+    EXPECT_THROW(ExtremeValueTheory::fit({1.0, 2.0, 3.0}, 1.0, 3),
+                 domain_error);
+    EXPECT_THROW(ExtremeValueTheory::fit({1.0, 2.0}, 0.0, 0),
+                 invalid_argument);
+
+    const GeneralizedParetoFit fit{2.0, 0.1, 1.0, 0.1, 10, 100};
+    EXPECT_THROW(ExtremeValueTheory::valueAtRisk(fit, 0.8), domain_error);
+    EXPECT_THROW(ExtremeValueTheory::valueAtRisk(fit, 1.0), invalid_argument);
+    EXPECT_THROW(ExtremeValueTheory::conditionalValueAtRisk(
+                     {2.0, 1.2, 1.0, 0.1, 10, 100}, 0.995),
+                 domain_error);
+}
