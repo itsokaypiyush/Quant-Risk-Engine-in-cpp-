@@ -51,6 +51,7 @@ flowchart LR
 - Multi-period conditional-variance forecasts and constrained GARCH fitting
 - Seeded correlated Monte Carlo return paths with portfolio VaR and CVaR
 - Generalized Pareto tail fitting for configurable-threshold EVT VaR and CVaR
+- Two-state Gaussian HMM regime fitting with filtered state probabilities
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -165,6 +166,11 @@ Extreme Value Theory fits a Generalized Pareto distribution to losses strictly
 above a caller-supplied threshold. The default minimum of 20 exceedances guards
 against fitting an unusably small tail sample; confidence quantiles must lie
 beyond that threshold. EVT CVaR is finite only when the fitted shape is below 1.
+
+The two-state Gaussian HMM uses scaled forward-backward recursions and
+multi-start Baum-Welch fitting. `HiddenMarkovModel::filter` returns filtered
+state probabilities using observations only through each time step; use these
+probabilities rather than smoothed probabilities in historical tests.
 
 ## Design decisions
 
