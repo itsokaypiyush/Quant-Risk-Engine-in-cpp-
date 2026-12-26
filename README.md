@@ -49,6 +49,7 @@ flowchart LR
 - Maximum drawdown, Sharpe ratio, Sortino ratio and tracking error
 - Rolling volatility, EWMA, ARCH(1), and GARCH(1,1)
 - Multi-period conditional-variance forecasts and constrained GARCH fitting
+- Seeded correlated Monte Carlo return paths with portfolio VaR and CVaR
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -152,6 +153,12 @@ long-run variance is $\omega/(1-\alpha-\beta)$. Multi-step forecasts use
 expected future squared returns and therefore decay toward that long-run level.
 GARCH fitting uses Gaussian quasi-maximum likelihood and a constrained,
 multi-start Nelder-Mead search without adding an optimizer dependency.
+
+Monte Carlo uses a Cholesky factor of the supplied covariance matrix to
+generate correlated multivariate-normal one-period returns. Portfolio outcomes
+are the weighted arithmetic sum over each simulated horizon; VaR and CVaR are
+reported as positive losses. A fixed seed reproduces paths, and the covariance
+input must be symmetric and positive semidefinite.
 
 ## Design decisions
 
