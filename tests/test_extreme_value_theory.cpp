@@ -21,6 +21,9 @@ TEST(ExtremeValueTheory, FitsExponentialTailAndExtrapolatesVaR) {
 
     const GeneralizedParetoFit fit =
         ExtremeValueTheory::fit(losses, 0.04, 100);
+    EXPECT_TRUE(fit.converged);
+    EXPECT_GT(fit.iterations, 0u);
+    EXPECT_LT(fit.iterations, 3000u);
     EXPECT_GE(fit.tailObservations, 100u);
     EXPECT_GT(fit.scale, 0.0);
     EXPECT_NEAR(fit.shape, 0.0, 0.15);
@@ -59,4 +62,11 @@ TEST(ExtremeValueTheory, SupportsThresholdsBelowEveryObservedLoss) {
         ExtremeValueTheory::fit(losses, -1.0, 100);
     EXPECT_DOUBLE_EQ(fit.exceedanceProbability, 1.0);
     EXPECT_GT(ExtremeValueTheory::valueAtRisk(fit, 0.99), -1.0);
+}
+
+TEST(ExtremeValueTheory, BoundPinnedFitIsNotConverged) {
+    const auto fit = ExtremeValueTheory::fit(vector<double>(40, 1.0), 0);
+    EXPECT_NEAR(fit.shape, -0.49, 1e-7);
+    EXPECT_FALSE(fit.converged);
+    EXPECT_GT(fit.iterations, 0u);
 }

@@ -12,6 +12,9 @@ struct GeneralizedParetoFit {
     double exceedanceProbability{0.0};
     std::size_t tailObservations{0};
     std::size_t totalObservations{0};
+    // False at the iteration limit or within 1e-7 of either shape bound.
+    bool converged{false};
+    std::size_t iterations{0};
 };
 
 class ExtremeValueTheory {

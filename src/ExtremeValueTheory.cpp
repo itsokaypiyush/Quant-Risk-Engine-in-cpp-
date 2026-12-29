@@ -50,7 +50,13 @@ double negativeLogLikelihood(const vector<double>& excesses,
     return isfinite(result) ? result : numeric_limits<double>::infinity();
 }
 
-Vertex optimizeStart(const vector<double>& excesses,
+struct Optimization {
+    Vertex best;
+    bool converged;
+    size_t iterations;
+};
+
+Optimization optimizeStart(const vector<double>& excesses,
                      const array<double, 2>& start) {
     array<Vertex, 3> simplex{{
         {start, negativeLogLikelihood(excesses, start)},
@@ -59,7 +65,9 @@ Vertex optimizeStart(const vector<double>& excesses,
         {{start[0], start[1] + 0.2},
          negativeLogLikelihood(excesses, {start[0], start[1] + 0.2})}}};
 
-    for (size_t iteration = 0; iteration < 3000; ++iteration) {
+    constexpr size_t limit = 3000;
+    size_t iteration = 0;
+    for (; iteration < limit; ++iteration) {
         sort(simplex.begin(), simplex.end(),
              [](const Vertex& left, const Vertex& right) {
                  return left.objective < right.objective;
@@ -137,7 +145,10 @@ Vertex optimizeStart(const vector<double>& excesses,
          [](const Vertex& left, const Vertex& right) {
              return left.objective < right.objective;
          });
-    return simplex[0];
+    const double shape = simplex[0].point[0];
+    const bool interior = shape > kMinimumShape + 1e-7 &&
+                          shape < kMaximumShape - 1e-7;
+    return {simplex[0], iteration < limit && interior, iteration};
 }
 
 void validateFit(const GeneralizedParetoFit& fit) {
@@ -226,17 +237,18 @@ GeneralizedParetoFit ExtremeValueTheory::fit(
         throw domain_error("tail exceedances must have a positive mean");
     }
 
-    Vertex best{{0.0, log(meanExcess)},
-                numeric_limits<double>::infinity()};
+    Optimization selected{};
+    selected.best.objective = numeric_limits<double>::infinity();
     for (double shapeStart : {-0.2, 0.0, 0.2, 0.5, 0.8}) {
         const double scaleStart =
             max(meanExcess * (1.0 - min(shapeStart, 0.8)), meanExcess * 0.1);
-        const Vertex candidate = optimizeStart(
+        const Optimization candidate = optimizeStart(
             excesses, {shapeStart, log(scaleStart)});
-        if (candidate.objective < best.objective) {
-            best = candidate;
+        if (candidate.best.objective < selected.best.objective) {
+            selected = candidate;
         }
     }
+    const Vertex& best = selected.best;
     if (!isfinite(best.objective)) {
         throw domain_error("GPD maximum-likelihood fit failed");
     }
@@ -244,7 +256,7 @@ GeneralizedParetoFit ExtremeValueTheory::fit(
     return {threshold, best.point[0], exp(best.point[1]),
             static_cast<double>(excesses.size()) /
                 static_cast<double>(losses.size()),
-            excesses.size(), losses.size()};
+            excesses.size(), losses.size(), selected.converged, selected.iterations};
 }
 
 double ExtremeValueTheory::valueAtRisk(const GeneralizedParetoFit& fit,
