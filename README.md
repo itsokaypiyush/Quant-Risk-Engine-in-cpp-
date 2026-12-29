@@ -72,12 +72,20 @@ The demo stays in the build tree. GitHub Actions targets MSVC and Ubuntu GCC.
 
 ```powershell
 $demo = if (Test-Path build/Release/qre_demo.exe) { "build/Release/qre_demo.exe" } else { "build/qre_demo.exe" }
-& $demo
+& $demo --report build/period-report.csv --symbols "TECH,BANK" --weights "0.6,0.4"
+& $demo --summary
 & $demo --csv
 & $demo data/sample_prices.csv TECH=0.6 BANK=0.4
 ```
 
-With no input path, the demo uses the synthetic file, weights INDEX 40%, TECH 30%,
+With no arguments, the Module 7 demo writes `risk_report.csv` in the current
+directory, replacing any existing file. It uses the synthetic sample and weights
+TECH 40%, BANK 35% and ENERGY 25%. Use `--data` and `--report` for input and output
+paths. The other named options are `--symbols`, `--weights`, `--confidence`,
+`--max-var` and `--max-drawdown`. Supply a value after each option.
+
+For in-memory analytics, start with `--summary`, `--csv` or a positional input path.
+Without a path, this mode uses the synthetic file, weights INDEX 40%, TECH 30%,
 BANK 20% and ENERGY 10%, and an illustrative EVT loss threshold of 1%.
 Replace the path with your own **split- and dividend-adjusted** prices. A path
 alone assigns equal weights to all columns. Supplying symbol weights selects just

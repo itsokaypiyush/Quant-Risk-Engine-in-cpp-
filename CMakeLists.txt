@@ -61,6 +61,21 @@ if(QRE_BUILD_TESTS)
         QRE_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}")
     include(GoogleTest)
     gtest_discover_tests(qre_tests)
+
+    add_test(NAME Demo.Module7 COMMAND qre_demo
+        --data "${CMAKE_CURRENT_SOURCE_DIR}/data/sample_prices.csv"
+        --report "${CMAKE_CURRENT_BINARY_DIR}/module7-test.csv"
+        --symbols TECH,BANK --weights 0.6,0.4 --confidence 95
+        --max-var 0 --max-drawdown 0)
+    set_tests_properties(Demo.Module7 PROPERTIES PASS_REGULAR_EXPRESSION "ALERT daily_var")
+    add_test(NAME Demo.MetricCsv COMMAND qre_demo --csv
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/sample_prices.csv" TECH=0.6 BANK=0.4)
+    set_tests_properties(Demo.MetricCsv PROPERTIES
+        PASS_REGULAR_EXPRESSION "as_of_date,metric,scope,value,status,note")
+    add_test(NAME Demo.Summary COMMAND qre_demo --summary)
+    set_tests_properties(Demo.Summary PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        PASS_REGULAR_EXPRESSION "PORTFOLIO monte_carlo_var")
 endif()
 
 include(GNUInstallDirs)

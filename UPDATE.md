@@ -15,6 +15,10 @@ Module 7's `report.alerts` field and the original PR's static helper shared a
 name. Use `RiskReport::evaluateAlerts(result, limits)` for the in-memory API.
 All in-memory limits remain strict. Module 7 retains its inclusive regime limit.
 
+The CLI integration also includes `547f2d8`. Running without arguments retains
+Module 7's default file report. Use `--summary` for the in-memory sample,
+`--csv` for metric CSV output or a positional CSV path for custom analysis.
+
 Both original test suites run together. A new cross-check verifies matching
 full-period results and the two distinct output formats. See the latest PR
 checks for the integrated build.
