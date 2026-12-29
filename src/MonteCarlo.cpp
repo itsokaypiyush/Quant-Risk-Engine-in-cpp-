@@ -90,7 +90,8 @@ MonteCarloResult MonteCarlo::simulate(
     size_t horizon,
     uint64_t seed,
     double confidence,
-    bool storePaths) {
+    bool storePaths,
+    bool compound) {
     if (meanReturns.empty() || weights.size() != meanReturns.size()) {
         throw invalid_argument(
             "mean returns and weights must have matching non-empty dimensions");
@@ -122,11 +123,12 @@ MonteCarloResult MonteCarlo::simulate(
 
     for (size_t path = 0; path < pathCount; ++path) {
         if (storePaths) result.paths[path].reserve(horizon);
-        long double portfolioReturn = 0.0L;
+        long double portfolioReturn = compound ? 1.0L : 0.0L;
         for (size_t step = 0; step < horizon; ++step) {
             for (double& shock : independentShocks) {
                 shock = standardNormal(generator);
             }
+            long double periodReturn = 0.0L;
             vector<double> assetReturns;
             if (storePaths) assetReturns.resize(meanReturns.size());
             for (size_t asset = 0; asset < meanReturns.size(); ++asset) {
@@ -142,12 +144,14 @@ MonteCarloResult MonteCarlo::simulate(
                 if (!isfinite(value)) {
                     throw overflow_error("simulated return overflow");
                 }
-                portfolioReturn +=
+                (compound ? periodReturn : portfolioReturn) +=
                     static_cast<long double>(weights[asset]) *
                     static_cast<long double>(value);
             }
+            if (compound) portfolioReturn *= 1.0L + periodReturn;
             if (storePaths) result.paths[path].push_back(move(assetReturns));
         }
+        if (compound) portfolioReturn -= 1.0L;
         const double outcome = static_cast<double>(portfolioReturn);
         if (!isfinite(outcome)) {
             throw overflow_error("simulated portfolio return overflow");

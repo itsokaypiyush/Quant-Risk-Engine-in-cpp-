@@ -68,3 +68,22 @@ TEST(MonteCarlo, PathStorageDoesNotChangeOutcomes) {
     EXPECT_EQ(full.valueAtRisk, compact.valueAtRisk);
     EXPECT_EQ(full.conditionalValueAtRisk, compact.conditionalValueAtRisk);
 }
+
+TEST(MonteCarlo, CompoundsRebalancedWeightedReturns) {
+    const auto simulate = [](bool store, bool compound) {
+        return MonteCarlo::simulate({0, 0}, {{0.02, 0}, {0, 0.04}},
+                                    {0.7, 0.3}, 50, 2, 42, 0.95, store, compound);
+    };
+    const auto full = simulate(true, true);
+    const auto sum = simulate(false, false);
+    EXPECT_EQ(full.portfolioReturns, simulate(false, true).portfolioReturns);
+    ASSERT_EQ(full.paths.size(), 50u);
+    for (size_t i = 0; i < full.paths.size(); ++i) {
+        const auto& path = full.paths[i];
+        ASSERT_EQ(path.size(), 2u);
+        const double a = 0.7 * path[0][0] + 0.3 * path[0][1];
+        const double b = 0.7 * path[1][0] + 0.3 * path[1][1];
+        EXPECT_NEAR(full.portfolioReturns[i], (1 + a) * (1 + b) - 1, 1e-14);
+        EXPECT_NEAR(sum.portfolioReturns[i], a + b, 1e-14);
+    }
+}
