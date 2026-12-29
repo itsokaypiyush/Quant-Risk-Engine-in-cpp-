@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(qre
     src/RiskEngine.cpp
+    src/PeriodReport.cpp
     src/RiskReport.cpp
     src/Backtest.cpp
     src/Date.cpp
@@ -55,6 +56,9 @@ if(QRE_BUILD_TESTS)
         tests/test_hidden_markov_model.cpp
         tests/test_stochastic_volatility.cpp)
     target_link_libraries(qre_tests PRIVATE qre GTest::gtest_main)
+    target_compile_definitions(qre_tests PRIVATE
+        QRE_SAMPLE_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/sample_prices.csv"
+        QRE_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}")
     include(GoogleTest)
     gtest_discover_tests(qre_tests)
 endif()

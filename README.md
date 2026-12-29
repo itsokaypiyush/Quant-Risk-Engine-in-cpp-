@@ -4,6 +4,52 @@ A C++17 library and command-line demo for computing portfolio risk from adjusted
 The included sample is **synthetic**. Its outputs illustrate the APIs and are unsuitable
 for investment decisions.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    CSV[(CSV prices)] --> MD[MarketData] --> RC[ReturnCalculator]
+    RC --> ST[Statistics and Covariance]
+    RC --> VM[VolatilityModels]
+    ST --> PF[Portfolio]
+    PF --> RM[RiskMetrics Service]
+    RM --> RP[Reporting Layer]
+    PF --> MC[Monte Carlo]
+    MC --> RM
+    VM --> RE[Risk Engine]
+    VM --> SV[Stochastic Volatility]
+    RC --> HMM[HMM Regimes]
+    HMM --> RE
+    RM --> EVT[Extreme Value Theory]
+    RM --> RE
+    RE --> OUT[(CSV reports)]
+```
+
+## Features
+
+- CSV ingestion of date-aligned, multi-asset prices
+- Strict validation of dates (including leap years), duplicates, column counts and non-positive or non-numeric prices
+- Explicit missing-data policies: `DropRow` (default) or `ForwardFill`
+- A load report counting rows read, rows dropped and values filled, with warnings
+- Simple and logarithmic returns
+- Sample mean, variance, volatility and annualised volatility
+- Covariance and correlation matrices, and beta
+- Portfolio expected return and variance
+- Portfolio volatility, marginal risk, risk contributions and diversification ratio
+- Gross and net exposure reporting for long and short positions
+- Historical and parametric VaR with configurable confidence
+- Historical and parametric CVaR reported as positive losses
+- Maximum drawdown, Sharpe ratio, Sortino ratio and tracking error
+- Rolling volatility, EWMA, ARCH(1), and GARCH(1,1)
+- Multi-period conditional-variance forecasts and constrained GARCH fitting
+- Seeded correlated Monte Carlo return paths with portfolio VaR and CVaR
+- Generalized Pareto tail fitting for configurable-threshold EVT VaR and CVaR
+- Two-state Gaussian HMM regime fitting with filtered state probabilities
+- Seeded Heston stochastic-volatility paths using full truncation
+- Configurable end-to-end risk engine with dated CSV reports, asset risk contributions, limit alerts, and historical-period comparison
+- Rejection of invalid or mismatched inputs and zero denominators
+- Unit tests checked against hand-calculated values
+
 ## Build, test and install
 
 Use Git, CMake 3.16+ and a C++17 compiler. Configuration fetches GoogleTest v1.15.2
@@ -62,7 +108,7 @@ int main() {
     config.evtThreshold = 0.01;
     const auto result = qre::RiskEngine::run(data, portfolio, config);
     qre::RiskReport::writeCsv(std::cout, result);
-    for (const auto& alert : qre::RiskReport::alerts(
+    for (const auto& alert : qre::RiskReport::evaluateAlerts(
              result, {{"historical_var", 0.02}, {"high_vol_probability", 0.8}})) {
         std::cerr << alert.date.toString() << " " << alert.metric
                   << " above " << alert.limit << '\n';
@@ -76,7 +122,47 @@ int main() {
 }
 ```
 
-## Results and assumptions
+## Module 7 file reports and historical comparisons
+
+Use `RiskEngine(config).run()` for a date-filtered, section-based file report.
+The in-memory example above uses `RiskEngine::run(data, portfolio, config)` and
+a separate metric CSV format. The file example overwrites its output path.
+
+```cpp
+#include "qre/RiskEngine.hpp"
+
+int main() {
+    qre::RiskEngineConfig config;
+    config.dataFile = "data/sample_prices.csv";
+    config.reportFile = "build/module7-report.csv";
+    config.symbols = {"TECH", "BANK"};
+    config.weights = {0.6, 0.4};
+    config.confidence = 0.95;
+    config.alertLimits.maximumDailyVaR = 0.03;
+    config.alertLimits.maximumDrawdown = 0.20;
+    config.startDate = qre::Date::parse("2025-01-01");
+    config.endDate = qre::Date::parse("2025-06-30");
+    config.comparisonStartDate = qre::Date::parse("2024-07-01");
+    config.comparisonEndDate = qre::Date::parse("2024-12-31");
+
+    const qre::RiskReport report = qre::RiskEngine(config).run();
+    return report.historicalComparison ? 0 : 1;
+}
+```
+
+The configured date bounds are inclusive and apply to return observation dates. The first return in a window uses the preceding available price as its base.
+The engine writes its CSV report during `run()` and throws if the output file
+cannot be opened or written. VaR and CVaR are positive **daily** losses. Volatility and risk contributions are reported daily or annualised as labeled. Returns include period total, daily mean, and annualised arithmetic mean, and
+Sharpe/Sortino are annualised. Historical comparison requires both comparison
+dates, requires that period to end before the current period, and uses the same
+portfolio and settings. Optional daily VaR and drawdown limits generate breach
+alerts. The turbulent-regime alert uses the filtered probability of the
+higher-variance state in the fitted two-state HMM and its configurable
+probability threshold. The regime alert triggers at or above the limit.
+File reports use `targetReturn` for Sortino. The in-memory API uses the risk-free
+rate for Sortino and checks all limits with strict `>` via `RiskReport::evaluateAlerts`.
+
+## In-memory results and assumptions
 
 - The engine looks up prices by symbol and rebalances to constant weights every
   period. Portfolio returns use simple returns. Drawdown starts at wealth 1.
@@ -212,7 +298,7 @@ scripts/       sample data generator
 - [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
 - [x] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [x] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
-- [x] Portfolio risk engine, CSV reports and alerts
+- [x] Portfolio risk engine, CSV reports, asset risk breakdown, alerts and historical comparisons
 - [x] Rolling VaR backtests and Kupiec coverage
 - [x] Library and header installation
 

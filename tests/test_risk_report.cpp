@@ -29,11 +29,11 @@ TEST(RiskReport, AlertsOnlyAboveLimitsAndSkipsUnavailableValues) {
         result.metrics.push_back({name, "PORTFOLIO", 0.25, {}});
         limits[name] = 0.25;
     }
-    EXPECT_TRUE(RiskReport::alerts(result, limits).empty());
+    EXPECT_TRUE(RiskReport::evaluateAlerts(result, limits).empty());
     result.metrics[0].value = 0.26;
     result.metrics[1].value = 0.24;
     result.metrics[2].value.reset();
-    const auto alerts = RiskReport::alerts(result, limits);
+    const auto alerts = RiskReport::evaluateAlerts(result, limits);
     ASSERT_EQ(alerts.size(), 1u);
     EXPECT_EQ(alerts[0].metric, "historical_var");
     EXPECT_EQ(alerts[0].date, result.asOfDate);

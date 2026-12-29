@@ -4,6 +4,21 @@ This PR combines all six phases on `hardening/phase-6`. It includes the Phase 1
 commits, so the maintainer can review and merge this branch directly into
 `main`. No separate Phase 1 merge is needed.
 
+## Module 7 integration
+
+The branch incorporates `bef015e` from main. The [file workflow](src/PeriodReport.cpp)
+keeps `RiskEngine(config).run()`, interval comparisons, asset breakdowns and
+the section-based CSV. The [in-memory workflow](src/RiskEngine.cpp) keeps
+`RiskEngine::run(data, portfolio, config)` and the metric CSV.
+
+Module 7's `report.alerts` field and the original PR's static helper shared a
+name. Use `RiskReport::evaluateAlerts(result, limits)` for the in-memory API.
+All in-memory limits remain strict. Module 7 retains its inclusive regime limit.
+
+Both original test suites run together. A new cross-check verifies matching
+full-period results and the two distinct output formats. See the latest PR
+checks for the integrated build.
+
 ## What changed
 
 | Phase | Main changes | Review entry points |

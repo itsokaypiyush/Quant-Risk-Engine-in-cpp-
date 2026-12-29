@@ -4,6 +4,10 @@
 #include <iomanip>
 #include <limits>
 #include <locale>
+#include <map>
+#include <ostream>
+#include <string>
+#include <vector>
 #include <sstream>
 #include <stdexcept>
 
@@ -34,8 +38,8 @@ void RiskReport::writeCsv(std::ostream& output, const RiskResult& result) {
     if (!(output << csv.str())) throw std::runtime_error("cannot write risk report");
 }
 
-std::vector<Alert> RiskReport::alerts(const RiskResult& result,
-                                     const std::map<std::string, double>& limits) {
+std::vector<Alert> RiskReport::evaluateAlerts(
+    const RiskResult& result, const std::map<std::string, double>& limits) {
     std::vector<Alert> alerts;
     for (const auto& [name, limit] : limits) {
         if (!std::isfinite(limit)) throw std::invalid_argument("non-finite alert limit");
