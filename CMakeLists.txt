@@ -57,3 +57,10 @@ if(QRE_BUILD_TESTS)
     include(GoogleTest)
     gtest_discover_tests(qre_tests)
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS qre
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/qre DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
