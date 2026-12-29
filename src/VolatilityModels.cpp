@@ -140,7 +140,7 @@ GarchFit optimizeGarchStart(const vector<double>& returns,
                             const array<double, 3>& startingPoint,
                             size_t maxIterations,
                             double tolerance) {
-    constexpr size_t kDimensions = 3;
+    static constexpr size_t kDimensions = 3;
     array<SimplexVertex, kDimensions + 1> simplex{};
     const array<double, kDimensions> step{0.6, 0.7, 0.7};
     size_t evaluations = 0;
