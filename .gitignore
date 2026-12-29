@@ -1,1 +1,7 @@
 build/
+
+.venv/
+data/raw/
+data/market.db
+data/real_prices.csv
+risk_report.csv
