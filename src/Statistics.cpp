@@ -48,10 +48,14 @@ double Statistics::variance(const vector<double>& values) {
     validate(values, 2);
     const long double average = meanValue(values);
     long double squaredDeviations = 0.0L;
+    long double residual = 0.0L;
     for (double value : values) {
         const long double deviation = static_cast<long double>(value) - average;
         squaredDeviations += deviation * deviation;
+        residual += deviation;
     }
+    // Correct for rounding of the sample mean when observations have a large offset.
+    squaredDeviations -= residual * (residual / static_cast<long double>(values.size()));
     return asDouble(squaredDeviations / static_cast<long double>(values.size() - 1));
 }
 
