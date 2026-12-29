@@ -11,7 +11,19 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { date, pct, initial, analyze, label, type Inputs, type Snapshot } from "./risk";
+import {
+  date,
+  pct,
+  initial,
+  market,
+  sourceLabel,
+  shortRevision,
+  revision,
+  analyze,
+  label,
+  type Inputs,
+  type Snapshot,
+} from "./risk";
 import Reports from "./PeriodReports";
 import { exportMetrics } from "./reports";
 import Editor from "./Editor";
@@ -37,7 +49,7 @@ export default function Dashboard() {
     setError("");
     setAttempt(request);
     try {
-      const next = await analyze(request, "sample-v1", current.signal);
+      const next = await analyze(request, revision, current.signal);
       if (!current.signal.aborted) setSnapshot(next);
     } catch (e) {
       if (!current.signal.aborted) setError((e as Error).message);
@@ -82,8 +94,8 @@ export default function Dashboard() {
           </nav>
           <div className="tools">
             <span className="badge">
-              <FlaskConical size={14} />
-              Synthetic data
+              {market ? <Database size={14} /> : <FlaskConical size={14} />}
+              {sourceLabel}
             </span>
             <button
               className="outline"
@@ -129,9 +141,7 @@ export default function Dashboard() {
         {busy && (
           <div role="status" className="notice">
             <LoaderCircle size={18} className="spin" />
-            {snapshot
-              ? "Updating analysis · showing previous results"
-              : "Loading synthetic portfolio…"}
+            {snapshot ? "Updating analysis · showing previous results" : "Loading portfolio…"}
           </div>
         )}
         {error && (
@@ -170,7 +180,7 @@ export default function Dashboard() {
             )}
             <footer>
               <button onClick={() => details.current?.showModal()}>
-                <Database size={14} /> Synthetic prices · {r.revision}
+                <Database size={14} /> {sourceLabel} · {shortRevision}
               </button>
               <span>Daily returns · {q.confidence * 100}% confidence</span>
             </footer>
@@ -199,7 +209,8 @@ export default function Dashboard() {
         {r && q && (
           <>
             <p>
-              Synthetic prices · {r.revision} · {q.confidence * 100}% confidence
+              {sourceLabel} · <span style={{ overflowWrap: "anywhere" }}>{r.revision}</span> ·{" "}
+              {q.confidence * 100}% confidence
             </p>
             <p>
               Requested {date(q.start)} – {date(q.end)}. The last retained session is{" "}
@@ -213,8 +224,10 @@ export default function Dashboard() {
                 : "No selected sessions were dropped for missing prices."}
             </p>
             <p>
-              Weights rebalance each period. The sample illustrates the model and contains no live
-              market prices.
+              Weights rebalance each period.{" "}
+              {market
+                ? "INR · XNSE · Asia/Kolkata · Split and dividend adjusted closes. This is a fixed snapshot."
+                : "The sample illustrates the model and contains no live market prices."}
             </p>
           </>
         )}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { assets, alertLabels, limitNames, colors, first, last, type Inputs } from "./risk";
+import { assets, alertLabels, limitNames, colors, date, first, last, type Inputs } from "./risk";
 
 export default function Editor({
   value,
@@ -30,7 +30,7 @@ export default function Editor({
     Math.abs(total - 100) > 1e-10
       ? "Weights must add up to 100%."
       : !start || !end || start > end || start < first || end > last
-        ? "Choose dates within the sample, in chronological order."
+        ? "Choose dates within the snapshot, in chronological order."
         : "";
   return (
     <form
@@ -115,7 +115,9 @@ export default function Editor({
           />
         </label>
       </div>
-      <p>Sample covers Jan 3, 2023 – Nov 24, 2025</p>
+      <p>
+        Available dates {date(first)} – {date(last)}
+      </p>
       <label className="row">
         Confidence level
         <select value={confidence} onChange={(e) => setConfidence(Number(e.target.value))}>

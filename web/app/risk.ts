@@ -1,8 +1,39 @@
-export const assets = ["TECH", "BANK", "ENERGY", "INDEX"] as const;
+function profile(raw: string | undefined) {
+  if (raw === undefined)
+    return { source: "synthetic", revision: "sample-v1", first: "2023-01-03", last: "2025-11-24" };
+  const p = JSON.parse(raw);
+  const validDate = (s: unknown) =>
+    typeof s === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+    new Date(s).toISOString().slice(0, 10) === s;
+  if (
+    !p ||
+    !["synthetic", "market"].includes(p.source) ||
+    typeof p.revision !== "string" ||
+    !/^sqlite-[0-9a-f]{64}$/.test(p.revision) ||
+    !validDate(p.first) ||
+    !validDate(p.last) ||
+    p.first > p.last
+  )
+    throw new Error("Invalid RiskForge staging snapshot");
+  return p as { source: string; revision: string; first: string; last: string };
+}
+export const { first, last, source, revision } = profile(
+  process.env.NEXT_PUBLIC_RISKFORGE_SNAPSHOT,
+);
+export const market = source === "market";
+export const sourceLabel = market ? "Market snapshot" : "Synthetic data";
+export const shortRevision = revision.length > 20 ? revision.slice(0, 15) + "…" : revision;
+export const assets = market
+  ? (["RELIANCE", "TCS", "HDFCBANK", "NIFTY50"] as const)
+  : (["TECH", "BANK", "ENERGY", "INDEX"] as const);
 export type Asset = (typeof assets)[number];
-export const colors = { TECH: "#54e2bd", BANK: "#709efe", ENERGY: "#b39aff", INDEX: "#f8bb68" };
-export const first = "2023-01-03",
-  last = "2025-11-24";
+const palette = ["#54e2bd", "#709efe", "#b39aff", "#f8bb68"];
+export const colors = Object.fromEntries(assets.map((s, i) => [s, palette[i]])) as Record<
+  Asset,
+  string
+>;
+const trailingYear = new Date(Date.parse(last) - 364 * 86400000).toISOString().slice(0, 10);
 export const alertLabels = {
   historical_var: "Daily VaR",
   historical_cvar: "Daily CVaR",
@@ -19,8 +50,8 @@ export type Inputs = {
   limits?: Partial<Record<LimitName, number>>;
 };
 export const initial: Inputs = {
-  weights: { TECH: 0.4, BANK: 0.25, ENERGY: 0.2, INDEX: 0.15 },
-  start: "2024-11-25",
+  weights: Object.fromEntries(assets.map((s, i) => [s, [0.4, 0.25, 0.2, 0.15][i]])),
+  start: first > trailingYear ? first : trailingYear,
   end: last,
   confidence: 0.95,
 };
@@ -86,17 +117,17 @@ export async function post<T>(
     body: JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
   }).catch(() => {
-    throw new Error(
-      "Cannot reach the local API. Check that riskforge_api is running on port 8080.",
-    );
+    throw new Error("Cannot reach the local API. Check that riskforge_api is running.");
   });
   const data = await response.json().catch(() => null);
+  if (data?.error?.code === "REVISION_EXPIRED")
+    throw new Error("Snapshot expired. Reconfigure the dashboard for the current revision.");
   if (!response.ok || !data)
     throw new Error(
       data?.error?.message ??
-        "The local API did not respond. Start riskforge_api on port 8080 and retry.",
+        "The local API did not respond. Start riskforge_api on the configured port and retry.",
     );
-  if (data.source !== "synthetic" || data.revision !== "sample-v1")
+  if (data.source !== source || data.revision !== revision)
     throw new Error("Unexpected data source or revision.");
   return data;
 }

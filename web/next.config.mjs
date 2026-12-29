@@ -1,3 +1,5 @@
+const port = Number(process.env.RISKFORGE_API_PORT ?? 8080);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid local API port");
 /** @type {import("next").NextConfig} */
 const config = {
   turbopack: { root: process.cwd() },
@@ -7,7 +9,7 @@ const config = {
   async rewrites() {
     return ["analyses", "backtests"].map((route) => ({
       source: "/api/v1/" + route,
-      destination: "http://127.0.0.1:8080/api/v1/" + route,
+      destination: "http://127.0.0.1:" + port + "/api/v1/" + route,
     }));
   },
 };

@@ -74,7 +74,7 @@ export default function Reports({ snapshot }: { snapshot: Snapshot }) {
         </div>
         <p>
           Use the same weights, {pct(q.confidence, 0)} confidence, limits and price revision (
-          {r.revision}) for both periods.
+          <span style={{ overflowWrap: "anywhere" }}>{r.revision}</span>) for both periods.
         </p>
         {range ? (
           <form
