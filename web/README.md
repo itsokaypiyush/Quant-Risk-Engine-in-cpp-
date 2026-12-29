@@ -3,6 +3,8 @@
 This Next.js and TypeScript dashboard uses the [Phase 8 C++ API](../api/README.md)
 and the repository's synthetic prices by default. For an explicitly pinned
 SQLite snapshot see [Phase 12 staging](../docs/riskforge/STAGING.md).
+For protected staging, use the [Phase 13 access guide](../docs/riskforge/ACCESS.md).
+The dashboard accepts a personal token and clears it on sign-out or page reload.
 
 ## Run locally
 

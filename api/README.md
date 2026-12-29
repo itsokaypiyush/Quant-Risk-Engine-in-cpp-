@@ -3,7 +3,8 @@
 This optional C++17 service defaults to **synthetic data**. It implements the two
 application routes in the [Phase 7 proposal](../docs/riskforge/API_CONTRACTS.md).
 For opt-in local SQLite integration see [Phase 12 staging](../docs/riskforge/STAGING.md).
-Market data verification is pending. Keep this unauthenticated preview on loopback.
+Market data verification is pending. Keep this preview on loopback.
+See [local access controls](../docs/riskforge/ACCESS.md) for protected staging.
 
 ## Quick start with Docker
 
@@ -73,8 +74,9 @@ an ephemeral localhost port and shuts down its test process afterward.
   Annualization accepts up to 1 million periods. Rolling GARCH and HMM allow
   window × forecast count up to 5,000. Over-budget requests receive 413.
 - Two workers, a bounded queue and socket timeouts limit local usage. There is no
-  hard cancellation of a running model. There is no authentication, TLS, durable
-  request tracing, hosted deployment or persistence. The error ID is process-local.
+  hard cancellation of a running model. The default synthetic preview allows
+  anonymous use. There is no TLS, durable request tracing or hosted deployment.
+  Request IDs are process-local.
 - Before remote staging, confirm Piyush's contract, add a separate authenticated provider
   implementation, validate its exchange sessions, enforce execution deadlines
   and test operational limits. Never fall back to synthetic prices on a live error.

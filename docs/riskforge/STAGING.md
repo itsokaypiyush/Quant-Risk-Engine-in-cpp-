@@ -2,8 +2,9 @@
 
 The bridge reads the table produced by [Piyush's pipeline](https://github.com/itsokaypiyush/Quant-Risk-Engine-in-cpp-/blob/6d0e889c9015e5d48d64a6138cf9a1985d716429/scripts/pipeline.py).
 It implements the [private price route](API_CONTRACTS.md) with Python 3.10+
-and standard-library SQLite. Keep it on loopback. This preview has no TLS
-or authentication. Do not publish any ports or data.
+and standard-library SQLite. Keep it on loopback. This preview has no TLS.
+See [Phase 13 access controls](ACCESS.md) before starting protected staging.
+Market mode requires separate user and provider credentials. Do not publish ports or data.
 
 ## Reproduce the handoff
 
