@@ -5,13 +5,11 @@
 ![GoogleTest](https://img.shields.io/badge/tests-GoogleTest-4285F4)
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 
-A modular C++17 engine for portfolio risk analytics, built from first principles. It will take historical prices through to risk metrics, volatility forecasts, regime detection and reports.
+A modular C++17 engine for portfolio risk analytics, built from first principles. It takes historical prices through risk metrics, volatility forecasts, regime detection and reports.
 
-> **Current stage:** Modules 1–6 are complete, including advanced risk modelling. Reporting and alerts remain on the roadmap.
+> **Current stage:** Modules 1–7 are implemented, including portfolio risk reporting, alerts, and historical comparisons.
 
 ## Architecture
-
-Solid boxes are built; dashed boxes are planned.
 
 ```mermaid
 flowchart LR
@@ -30,8 +28,6 @@ flowchart LR
     RM --> EVT[Extreme Value Theory]
     RM --> RE
     RE --> OUT[(CSV reports)]
-    classDef planned stroke-dasharray: 5 5
-    class RE,RP,OUT planned
 ```
 
 ## Features
@@ -55,6 +51,7 @@ flowchart LR
 - Generalized Pareto tail fitting for configurable-threshold EVT VaR and CVaR
 - Two-state Gaussian HMM regime fitting with filtered state probabilities
 - Seeded Heston stochastic-volatility paths using full truncation
+- Configurable end-to-end risk engine with dated CSV reports, asset risk contributions, limit alerts, and historical-period comparison
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
@@ -108,6 +105,40 @@ const auto varianceForecast =
 const qre::GarchFit fit =
     qre::VolatilityModels::fitGarch(simpleReturns);
 ```
+
+Run the full workflow with Module 7:
+
+```cpp
+#include "qre/RiskEngine.hpp"
+
+qre::RiskEngineConfig config;
+config.dataFile = "data/sample_prices.csv";
+config.reportFile = "risk-report.csv";
+config.symbols = {"TECH", "BANK"};
+config.weights = {0.6, 0.4};
+config.confidence = 0.95;
+config.alertLimits.maximumDailyVaR = 0.03;
+config.alertLimits.maximumDrawdown = 0.20;
+config.startDate = qre::Date::parse("2025-01-01");
+config.endDate = qre::Date::parse("2025-06-30");
+config.comparisonStartDate = qre::Date::parse("2024-07-01");
+config.comparisonEndDate = qre::Date::parse("2024-12-31");
+
+const qre::RiskReport report = qre::RiskEngine(config).run();
+```
+
+The configured date bounds are inclusive and apply to return observation dates;
+the first return in a window uses the preceding available price as its base.
+The engine writes its CSV report during `run()` and throws if the output file
+cannot be opened or written. VaR and CVaR are positive **daily** losses;
+volatility and risk contributions are reported daily or annualised as labeled,
+returns include period total, daily mean, and annualised arithmetic mean, and
+Sharpe/Sortino are annualised. Historical comparison requires both comparison
+dates, requires that period to end before the current period, and uses the same
+portfolio and settings. Optional daily VaR and drawdown limits generate breach
+alerts; the turbulent-regime alert uses the filtered probability of the
+higher-variance state in the fitted two-state HMM and its configurable
+probability threshold.
 
 Input format (use split- and dividend-adjusted prices):
 
@@ -208,7 +239,7 @@ scripts/       sample data generator
 - [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
 - [x] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [x] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
-- [ ] Risk reports and alerts
+- [x] Risk reports, configurable alerts, asset risk breakdown, and historical comparison
 
 ## Sample data
 
