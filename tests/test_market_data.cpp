@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 
 #include "qre/MarketData.hpp"
 #include "qre/ReturnCalculator.hpp"
@@ -34,6 +37,15 @@ TEST(Returns, RejectsBadInput) {
     EXPECT_THROW(ReturnCalculator::compute({100}, ReturnType::Simple), invalid_argument);
     EXPECT_THROW(ReturnCalculator::compute({100, 0}, ReturnType::Log), invalid_argument);
     EXPECT_THROW(ReturnCalculator::compute({100, nan("")}, ReturnType::Log), invalid_argument);
+}
+
+TEST(MarketData, AcceptsUtf8BomOnlyAtStartOfHeader) {
+    const string bom = "\xEF\xBB\xBF";
+    const auto data = load(bom + kGap);
+    ASSERT_EQ(data.size(), 2u);
+    EXPECT_DOUBLE_EQ(data.prices("A").back(), 99);
+    EXPECT_THROW(load("date,A\n" + bom + "2025-01-01,100\n2025-01-02,101\n"),
+                 runtime_error);
 }
 
 TEST(MarketData, DropRowRemovesIncompleteDates) {

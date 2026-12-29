@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/RiskMetrics.hpp"
 #include "qre/Statistics.hpp"
@@ -28,6 +30,16 @@ TEST(RiskMetrics, HistoricalAndParametricCVaR) {
     EXPECT_GT(RiskMetrics::parametricCVaR(
                   {-0.20, -0.15, -0.10, -0.05, 0.05, 0.10}, 0.95),
               0.0);
+}
+
+TEST(RiskMetrics, HistoricalCVaRUsesExactTailCountAtIntegerBoundaries) {
+    vector<double> returns;
+    for (int i = 1; i <= 100; ++i) {
+        returns.push_back(-0.001 * i);
+    }
+
+    EXPECT_NEAR(RiskMetrics::historicalCVaR(returns, 0.95), 0.098, 1e-12);
+    EXPECT_NEAR(RiskMetrics::historicalCVaR(returns, 0.99), 0.100, 1e-12);
 }
 
 TEST(RiskMetrics, MaximumDrawdownUsesPeakToTroughLoss) {
@@ -69,4 +81,10 @@ TEST(RiskMetrics, TrackingErrorUsesActiveReturnVolatility) {
 
     EXPECT_THROW(RiskMetrics::trackingError({0.01}, {0.01, 0.02}),
                  invalid_argument);
+}
+
+TEST(RiskMetrics, ParametricRiskMatchesNormalReference) {
+    const vector<double> returns{-0.02, -0.01, 0.0, 0.01, 0.02};
+    EXPECT_NEAR(RiskMetrics::parametricVaR(returns, 0.95), 0.0260074194, 1e-8);
+    EXPECT_NEAR(RiskMetrics::parametricCVaR(returns, 0.95), 0.0326143532, 1e-8);
 }

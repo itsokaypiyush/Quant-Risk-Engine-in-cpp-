@@ -1,6 +1,13 @@
 #include "qre/MonteCarlo.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <random>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
 #include "qre/RiskMetrics.hpp"
 
@@ -82,7 +89,9 @@ MonteCarloResult MonteCarlo::simulate(
     size_t pathCount,
     size_t horizon,
     uint64_t seed,
-    double confidence) {
+    double confidence,
+    bool storePaths,
+    bool compound) {
     if (meanReturns.empty() || weights.size() != meanReturns.size()) {
         throw invalid_argument(
             "mean returns and weights must have matching non-empty dimensions");
@@ -107,19 +116,21 @@ MonteCarloResult MonteCarlo::simulate(
     normal_distribution<double> standardNormal(0.0, 1.0);
 
     MonteCarloResult result;
-    result.paths.resize(pathCount);
+    if (storePaths) result.paths.resize(pathCount);
     result.portfolioReturns.reserve(pathCount);
     vector<double> independentShocks(meanReturns.size());
     vector<double> correlatedShocks(meanReturns.size());
 
     for (size_t path = 0; path < pathCount; ++path) {
-        result.paths[path].reserve(horizon);
-        long double portfolioReturn = 0.0L;
+        if (storePaths) result.paths[path].reserve(horizon);
+        long double portfolioReturn = compound ? 1.0L : 0.0L;
         for (size_t step = 0; step < horizon; ++step) {
             for (double& shock : independentShocks) {
                 shock = standardNormal(generator);
             }
-            vector<double> assetReturns(meanReturns.size(), 0.0);
+            long double periodReturn = 0.0L;
+            vector<double> assetReturns;
+            if (storePaths) assetReturns.resize(meanReturns.size());
             for (size_t asset = 0; asset < meanReturns.size(); ++asset) {
                 long double correlated = 0.0L;
                 for (size_t source = 0; source <= asset; ++source) {
@@ -128,17 +139,19 @@ MonteCarloResult MonteCarlo::simulate(
                         static_cast<long double>(independentShocks[source]);
                 }
                 correlatedShocks[asset] = static_cast<double>(correlated);
-                assetReturns[asset] =
-                    meanReturns[asset] + correlatedShocks[asset];
-                if (!isfinite(assetReturns[asset])) {
+                const double value = meanReturns[asset] + correlatedShocks[asset];
+                if (storePaths) assetReturns[asset] = value;
+                if (!isfinite(value)) {
                     throw overflow_error("simulated return overflow");
                 }
-                portfolioReturn +=
+                (compound ? periodReturn : portfolioReturn) +=
                     static_cast<long double>(weights[asset]) *
-                    static_cast<long double>(assetReturns[asset]);
+                    static_cast<long double>(value);
             }
-            result.paths[path].push_back(move(assetReturns));
+            if (compound) portfolioReturn *= 1.0L + periodReturn;
+            if (storePaths) result.paths[path].push_back(move(assetReturns));
         }
+        if (compound) portfolioReturn -= 1.0L;
         const double outcome = static_cast<double>(portfolioReturn);
         if (!isfinite(outcome)) {
             throw overflow_error("simulated portfolio return overflow");

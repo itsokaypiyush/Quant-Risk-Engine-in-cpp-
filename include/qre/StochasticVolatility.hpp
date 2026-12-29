@@ -1,8 +1,8 @@
 #pragma once
 
-#include <bits/stdc++.h>
-
-using namespace std;
+#include <cstddef>
+#include <cstdint>
+#include <vector>
 
 namespace qre {
 
@@ -17,9 +17,9 @@ struct HestonParameters {
 
 struct HestonSimulation {
     // Dimensions are path and time step; returns are decimal simple returns.
-    vector<vector<double>> returns;
+    std::vector<std::vector<double>> returns;
     // Non-negative effective variances used to generate each period's return.
-    vector<vector<double>> variances;
+    std::vector<std::vector<double>> variances;
 };
 
 class StochasticVolatility {
@@ -27,10 +27,10 @@ public:
     // Euler simulation with full truncation for the variance process.
     static HestonSimulation simulateHeston(
         const HestonParameters& parameters,
-        size_t pathCount,
-        size_t horizon,
+        std::size_t pathCount,
+        std::size_t horizon,
         double timeStep,
-        uint64_t seed);
+        std::uint64_t seed);
 };
 
 }  // namespace qre

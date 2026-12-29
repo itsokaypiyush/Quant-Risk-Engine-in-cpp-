@@ -1,10 +1,11 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <cstddef>
+#include <istream>
+#include <string>
+#include <vector>
 
 #include "qre/Date.hpp"
-
-using namespace std;
 
 namespace qre {
 
@@ -16,10 +17,10 @@ enum class MissingPolicy {
 
 // Summary of the data loaded from the CSV file.
 struct LoadReport {
-    size_t rowsRead{0};
-    size_t rowsDropped{0};
-    size_t valuesFilled{0};
-    vector<string> warnings;
+    std::size_t rowsRead{0};
+    std::size_t rowsDropped{0};
+    std::size_t valuesFilled{0};
+    std::vector<std::string> warnings;
 };
 
 // Stores an immutable, date-aligned price history.
@@ -31,25 +32,25 @@ public:
     //
     // Empty fields, "NA", "NaN", and "null" represent missing prices.
     // Bad headers, dates, symbols, or prices throw runtime_error.
-    static MarketData fromCsv(istream& input,
+    static MarketData fromCsv(std::istream& input,
                               MissingPolicy policy = MissingPolicy::DropRow);
 
-    static MarketData fromFile(const string& path,
+    static MarketData fromFile(const std::string& path,
                                MissingPolicy policy = MissingPolicy::DropRow);
 
-    const vector<string>& symbols() const noexcept { return symbols_; }
-    const vector<Date>& dates() const noexcept { return dates_; }
-    const vector<double>& prices(const string& symbol) const;
+    const std::vector<std::string>& symbols() const noexcept { return symbols_; }
+    const std::vector<Date>& dates() const noexcept { return dates_; }
+    const std::vector<double>& prices(const std::string& symbol) const;
 
-    size_t size() const noexcept { return dates_.size(); }
+    std::size_t size() const noexcept { return dates_.size(); }
     const LoadReport& report() const noexcept { return report_; }
 
 private:
     MarketData() = default;
 
-    vector<string> symbols_;
-    vector<Date> dates_;
-    vector<vector<double>> prices_; // prices_[asset][time]
+    std::vector<std::string> symbols_;
+    std::vector<Date> dates_;
+    std::vector<std::vector<double>> prices_; // prices_[asset][time]
     LoadReport report_;
 };
 

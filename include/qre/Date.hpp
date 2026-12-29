@@ -1,8 +1,6 @@
 #pragma once
 
-#include <bits/stdc++.h>
-
-using namespace std;
+#include <string>
 
 namespace qre {
 
@@ -12,8 +10,8 @@ struct Date {
     int day{0};
 
     // Parses strict ISO-8601 "YYYY-MM-DD"; throws invalid_argument.
-    static Date parse(const string& text);
-    string toString() const;
+    static Date parse(const std::string& text);
+    std::string toString() const;
 };
 
 bool operator<(const Date& a, const Date& b);

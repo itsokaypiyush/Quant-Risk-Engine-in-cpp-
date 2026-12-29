@@ -1,6 +1,12 @@
 #include "qre/StochasticVolatility.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <random>
+#include <stdexcept>
+#include <vector>
 
 using namespace std;
 

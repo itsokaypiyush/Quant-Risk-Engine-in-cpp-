@@ -1,13 +1,8 @@
 # Quantitative Portfolio Risk Engine
 
-![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus)
-![CMake](https://img.shields.io/badge/CMake-3.16%2B-064F8C?logo=cmake)
-![GoogleTest](https://img.shields.io/badge/tests-GoogleTest-4285F4)
-![Status](https://img.shields.io/badge/status-in%20development-orange)
-
-A modular C++17 engine for portfolio risk analytics, built from first principles. It takes historical prices through risk metrics, volatility forecasts, regime detection and reports.
-
-> **Current stage:** Modules 1–7 are implemented, including portfolio risk reporting, alerts, and historical comparisons.
+A C++17 library and command-line demo for computing portfolio risk from adjusted prices.
+The included sample is **synthetic**. Its outputs illustrate the APIs and are unsuitable
+for investment decisions.
 
 ## Architecture
 
@@ -55,98 +50,170 @@ flowchart LR
 - Rejection of invalid or mismatched inputs and zero denominators
 - Unit tests checked against hand-calculated values
 
-## Quick start
+## Build, test and install
 
-Requires a C++17 compiler, CMake 3.16+ and Git. The first configure downloads GoogleTest.
+Use Git, CMake 3.16+ and a C++17 compiler. Configuration fetches GoogleTest v1.15.2
+unless you pass `-DQRE_BUILD_TESTS=OFF`. From the repository root in PowerShell run
 
-```bash
-git clone https://github.com/itsokaypiyush/Quant-Risk-Engine-in-cpp-.git
-cd Quant-Risk-Engine-in-cpp-
-cmake -S . -B build
+```powershell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
+Push-Location build
+ctest -C Release --output-on-failure
+Pop-Location
+cmake --install build --config Release --prefix build/install
 ```
 
-Run the demo from the repository root:
+The installation contains the library under `lib` and public headers under
+`include/qre`. Link against `qre` and add the installed include directory.
+The demo stays in the build tree. GitHub Actions targets MSVC and Ubuntu GCC.
 
-```bash
-./build/qre_demo                    # Linux, macOS, MinGW
-.\build\Release\qre_demo.exe        # Windows, Visual Studio
+## Run the demo
+
+```powershell
+$demo = if (Test-Path build/Release/qre_demo.exe) { "build/Release/qre_demo.exe" } else { "build/qre_demo.exe" }
+& $demo --report build/period-report.csv --symbols "TECH,BANK" --weights "0.6,0.4"
+& $demo --summary
+& $demo --csv
+& $demo data/sample_prices.csv TECH=0.6 BANK=0.4
 ```
 
-## Usage
+With no arguments, the Module 7 demo writes `risk_report.csv` in the current
+directory, replacing any existing file. It uses the synthetic sample and weights
+TECH 40%, BANK 35% and ENERGY 25%. Use `--data` and `--report` for input and output
+paths. The other named options are `--symbols`, `--weights`, `--confidence`,
+`--max-var` and `--max-drawdown`. Supply a value after each option.
+
+For in-memory analytics, start with `--summary`, `--csv` or a positional input path.
+Without a path, this mode uses the synthetic file, weights INDEX 40%, TECH 30%,
+BANK 20% and ENERGY 10%, and an illustrative EVT loss threshold of 1%.
+Replace the path with your own **split- and dividend-adjusted** prices. A path
+alone assigns equal weights to all columns. Supplying symbol weights selects just
+those assets. Weights must sum to one and may include shorts. For custom files
+set an explicit EVT threshold through the library to enable EVT. Put `--csv`
+first to write only the report to standard output.
+
+The first column must be `date` in YYYY-MM-DD format, followed by unique symbols.
+Use positive prices and unquoted fields. A leading UTF-8 BOM is accepted.
+Rows are sorted by date. Duplicate dates and corrupt values throw. Empty fields,
+NA, NaN and null are missing. The default drops incomplete rows, so a return
+may span a gap. The library also offers `MissingPolicy::ForwardFill`.
+
+## Library example
+
+The example sends CSV to standard output and diagnostics to standard error.
+Its limits are examples chosen for the synthetic file.
 
 ```cpp
-#include "qre/MarketData.hpp"
-#include "qre/ReturnCalculator.hpp"
-#include "qre/RiskMetrics.hpp"
+#include <iostream>
+#include "qre/Backtest.hpp"
+#include "qre/RiskReport.hpp"
 
-using namespace std;
-
-const auto data = qre::MarketData::fromFile("data/sample_prices.csv");
-const auto returns = qre::ReturnCalculator::compute(
-    data.prices("TECH"), qre::ReturnType::Simple);
-
-// Module 4 assumes portfolio/simple-return observations.
-const vector<double> simpleReturns{0.01, -0.02, 0.03, -0.01};
-const double historicalLoss =
-    qre::RiskMetrics::historicalVaR(simpleReturns, 0.95);
-const double tailLoss =
-    qre::RiskMetrics::cvar(simpleReturns, 0.95);
-const double maxLoss =
-    qre::RiskMetrics::maximumDrawdown(
-        {100.0, 105.0, 95.0, 110.0});
-
-const auto ewmaVariance =
-    qre::VolatilityModels::ewmaVariance(simpleReturns, 0.94);
-const qre::GarchParameters parameters{0.000002, 0.08, 0.90};
-const auto varianceForecast =
-    qre::VolatilityModels::garchForecast(simpleReturns, 5, parameters);
-const qre::GarchFit fit =
-    qre::VolatilityModels::fitGarch(simpleReturns);
+int main() {
+    const auto data = qre::MarketData::fromFile("data/sample_prices.csv");
+    const qre::Portfolio portfolio({"TECH", "BANK"}, {0.6, 0.4});
+    qre::RiskConfig config;
+    config.evtThreshold = 0.01;
+    const auto result = qre::RiskEngine::run(data, portfolio, config);
+    qre::RiskReport::writeCsv(std::cout, result);
+    for (const auto& alert : qre::RiskReport::evaluateAlerts(
+             result, {{"historical_var", 0.02}, {"high_vol_probability", 0.8}})) {
+        std::cerr << alert.date.toString() << " " << alert.metric
+                  << " above " << alert.limit << '\n';
+    }
+    qre::BacktestConfig rolling;
+    rolling.window = 250;
+    rolling.confidence = config.confidence;
+    const auto test = qre::Backtest::run(result.portfolioReturns, rolling);
+    std::cerr << test.exceedances << " exceptions in " << test.forecasts.size()
+              << " forecasts, LR = " << test.coverage.likelihoodRatio << '\n';
+}
 ```
 
-Run the full workflow with Module 7:
+## Module 7 file reports and historical comparisons
+
+Use `RiskEngine(config).run()` for a date-filtered, section-based file report.
+The in-memory example above uses `RiskEngine::run(data, portfolio, config)` and
+a separate metric CSV format. The file example overwrites its output path.
 
 ```cpp
 #include "qre/RiskEngine.hpp"
 
-qre::RiskEngineConfig config;
-config.dataFile = "data/sample_prices.csv";
-config.reportFile = "risk-report.csv";
-config.symbols = {"TECH", "BANK"};
-config.weights = {0.6, 0.4};
-config.confidence = 0.95;
-config.alertLimits.maximumDailyVaR = 0.03;
-config.alertLimits.maximumDrawdown = 0.20;
-config.startDate = qre::Date::parse("2025-01-01");
-config.endDate = qre::Date::parse("2025-06-30");
-config.comparisonStartDate = qre::Date::parse("2024-07-01");
-config.comparisonEndDate = qre::Date::parse("2024-12-31");
+int main() {
+    qre::RiskEngineConfig config;
+    config.dataFile = "data/sample_prices.csv";
+    config.reportFile = "build/module7-report.csv";
+    config.symbols = {"TECH", "BANK"};
+    config.weights = {0.6, 0.4};
+    config.confidence = 0.95;
+    config.alertLimits.maximumDailyVaR = 0.03;
+    config.alertLimits.maximumDrawdown = 0.20;
+    config.startDate = qre::Date::parse("2025-01-01");
+    config.endDate = qre::Date::parse("2025-06-30");
+    config.comparisonStartDate = qre::Date::parse("2024-07-01");
+    config.comparisonEndDate = qre::Date::parse("2024-12-31");
 
-const qre::RiskReport report = qre::RiskEngine(config).run();
+    const qre::RiskReport report = qre::RiskEngine(config).run();
+    return report.historicalComparison ? 0 : 1;
+}
 ```
 
-The configured date bounds are inclusive and apply to return observation dates;
-the first return in a window uses the preceding available price as its base.
+The configured date bounds are inclusive and apply to return observation dates. The first return in a window uses the preceding available price as its base.
 The engine writes its CSV report during `run()` and throws if the output file
-cannot be opened or written. VaR and CVaR are positive **daily** losses;
-volatility and risk contributions are reported daily or annualised as labeled,
-returns include period total, daily mean, and annualised arithmetic mean, and
+cannot be opened or written. VaR and CVaR are positive **daily** losses. Volatility and risk contributions are reported daily or annualised as labeled. Returns include period total, daily mean, and annualised arithmetic mean, and
 Sharpe/Sortino are annualised. Historical comparison requires both comparison
 dates, requires that period to end before the current period, and uses the same
 portfolio and settings. Optional daily VaR and drawdown limits generate breach
-alerts; the turbulent-regime alert uses the filtered probability of the
+alerts. The turbulent-regime alert uses the filtered probability of the
 higher-variance state in the fitted two-state HMM and its configurable
-probability threshold.
+probability threshold. The regime alert triggers at or above the limit.
+File reports use `targetReturn` for Sortino. The in-memory API uses the risk-free
+rate for Sortino and checks all limits with strict `>` via `RiskReport::evaluateAlerts`.
 
-Input format (use split- and dividend-adjusted prices):
+## In-memory results and assumptions
 
-```csv
-date,INDEX,TECH,BANK
-2025-01-01,1000.00,500.00,300.00
-2025-01-02,1004.50,,301.20
-```
+- The engine looks up prices by symbol and rebalances to constant weights every
+  period. Portfolio returns use simple returns. Drawdown starts at wealth 1.
+  Volatility and risk contributions are per period. Sharpe and Sortino use the
+  per-period risk-free rate as benchmark and annualize using periodsPerYear.
+- `RiskResult::at(name, scope)` returns a metric with an optional value and a
+  note. Missing data, undefined ratios and failed fits produce unavailable
+  metrics with reasons. Unknown portfolio symbols and invalid configuration throw.
+- CSV columns are `as_of_date,metric,scope,value,status,note`. The date is the
+  last usable observation. Scope is PORTFOLIO or a symbol. Unavailable rows
+  have an empty value. Alerts use exact portfolio metric names such as
+  `historical_cvar`, `volatility` and `max_drawdown`. Only available values
+  strictly above a configured limit trigger an alert.
+- Historical and parametric risk use one-period returns. Parametric risk and
+  correlated Monte Carlo assume normal returns. Defaults are 95% confidence,
+  10,000 paths, one period and seed 42. Monte Carlo sums returns by default.
+  Set `RiskConfig::compound` to multiply rebalanced growth factors. The engine
+  skips path storage. Direct callers of `MonteCarlo::simulate` retain paths by
+  default and may pass `storePaths=false` followed by the compounding flag.
+- EWMA and GARCH report next-period volatility. Fitted HMM states are ordered
+  by increasing variance. Filtering preserves caller-supplied labels. The
+  reported probabilities refer to the last observation.
+- EVT fits losses equal to negated returns. Set `evtThreshold` in decimal loss
+  units. The optimizer flags fits within 1e-7 of either shape bound as
+  unconverged. Confidence accepts fractions or percentages such as 0.95 or 95.
+- Heston results are omitted unless you supply `HestonConfig` with parameters
+  and a time step. These separate portfolio scenarios compound simulated simple
+  returns over the horizon. The engine does not calibrate Heston.
+
+## Rolling backtests
+
+`Backtest::run` consumes chronological portfolio returns. The default model is
+historical VaR with 250 prior observations and 99% confidence. Each forecast
+at index t uses only [t-window, t). The other choices are parametric VaR,
+zero-mean Gaussian EWMA, ARCH and GARCH, and a predictive two-state Gaussian
+HMM mixture. Supply ARCH parameters estimated before the evaluation period.
+Variance seeds come from each training window. GARCH and HMM refit in each
+window. A failed fit raises an exception to prevent silently dropping forecasts.
+
+An exception means the realized loss strictly exceeds forecast VaR. Kupiec
+coverage uses the likelihood ratio with zero-count terms omitted and rejects
+at 5% when LR exceeds 3.841458820694124. This checks the exception frequency,
+without testing serial independence.
 
 ## The mathematics
 
@@ -239,7 +306,9 @@ scripts/       sample data generator
 - [x] VaR, CVaR, drawdown, Sharpe, Sortino and tracking error
 - [x] Rolling, EWMA, ARCH and GARCH(1,1) volatility
 - [x] Monte Carlo, stochastic volatility, HMM regimes, Extreme Value Theory
-- [x] Risk reports, configurable alerts, asset risk breakdown, and historical comparison
+- [x] Portfolio risk engine, CSV reports, asset risk breakdown, alerts and historical comparisons
+- [x] Rolling VaR backtests and Kupiec coverage
+- [x] Library and header installation
 
 ## Sample data
 

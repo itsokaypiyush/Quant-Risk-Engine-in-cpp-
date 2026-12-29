@@ -1,8 +1,14 @@
 #include "qre/RiskMetrics.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/Statistics.hpp"
+
+#include "Confidence.hpp"
 
 using namespace std;
 
@@ -70,23 +76,10 @@ void RiskMetrics::validateReturns(const vector<double>& returns) {
     }
 }
 
-double RiskMetrics::normalizeConfidence(double confidence) {
-    if (confidence > 1.0) {
-        if (confidence < 1.5) {
-            throw invalid_argument("confidence must be between 0 and 1");
-        }
-        confidence /= 100.0;
-    }
-    if (!isfinite(confidence) || confidence <= 0.0 || confidence >= 1.0) {
-        throw invalid_argument("confidence must be between 0 and 1");
-    }
-    return confidence;
-}
-
 double RiskMetrics::historicalVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
 
     vector<double> sortedReturns = returns;
     sort(sortedReturns.begin(), sortedReturns.end());
@@ -105,7 +98,7 @@ double RiskMetrics::historicalVaR(const vector<double>& returns,
 double RiskMetrics::parametricVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
     if (returns.size() < 2) {
         throw invalid_argument("parametric VaR requires at least two returns");
     }
@@ -120,14 +113,15 @@ double RiskMetrics::parametricVaR(const vector<double>& returns,
 double RiskMetrics::historicalCVaR(const vector<double>& returns,
                                    double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
 
     vector<double> sortedReturns = returns;
     sort(sortedReturns.begin(), sortedReturns.end());
+    // Roundoff can push an integral tail size just above its boundary.
     const size_t tailCount =
         max<size_t>(1, static_cast<size_t>(
             ceil(static_cast<double>(sortedReturns.size()) *
-                 (1.0 - confidence))));
+                 (1.0 - confidence) - 1e-9)));
 
     long double tailSum = 0.0L;
     for (size_t i = 0; i < tailCount; ++i) {
@@ -146,7 +140,7 @@ double RiskMetrics::cvar(const vector<double>& returns,
 double RiskMetrics::parametricCVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
     if (returns.size() < 2) {
         throw invalid_argument("parametric CVaR requires at least two returns");
     }

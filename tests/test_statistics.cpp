@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/CovarianceCalculator.hpp"
 #include "qre/Statistics.hpp"
@@ -63,4 +66,8 @@ TEST(CovarianceCalculator, RejectsInvalidInputsAndUndefinedMeasures) {
                  domain_error);
     EXPECT_THROW(CovarianceCalculator::covarianceMatrix({{1.0, 2.0}, {1.0}}),
                  invalid_argument);
+}
+
+TEST(Statistics, VarianceRetainsFractionalOffsetsAtLargeMagnitudes) {
+    EXPECT_NEAR(Statistics::variance({1e16, 1e16, 1e16 + 2}), 4.0 / 3.0, 1e-12);
 }

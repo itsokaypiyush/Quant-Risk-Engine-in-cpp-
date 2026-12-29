@@ -1,6 +1,13 @@
 #include "qre/HiddenMarkovModel.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
 using namespace std;
 
@@ -421,6 +428,16 @@ HmmFit HiddenMarkovModel::fit(const vector<double>& observations,
                        varianceFloor);
         if (candidate.logLikelihood > best.logLikelihood) {
             best = candidate;
+        }
+    }
+    auto& p = best.parameters;
+    if (p.variances[0] > p.variances[1]) {
+        swap(p.initialProbabilities[0], p.initialProbabilities[1]);
+        swap(p.means[0], p.means[1]);
+        swap(p.variances[0], p.variances[1]);
+        swap(p.transitionProbabilities[0], p.transitionProbabilities[1]);
+        for (auto& row : p.transitionProbabilities) {
+            swap(row[0], row[1]);
         }
     }
     return best;

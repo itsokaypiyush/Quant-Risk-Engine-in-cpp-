@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
 
 #include "qre/StochasticVolatility.hpp"
 
