@@ -128,10 +128,11 @@ double RiskMetrics::historicalCVaR(const vector<double>& returns,
 
     vector<double> sortedReturns = returns;
     sort(sortedReturns.begin(), sortedReturns.end());
+    // Roundoff can push an integral tail size just above its boundary.
     const size_t tailCount =
         max<size_t>(1, static_cast<size_t>(
             ceil(static_cast<double>(sortedReturns.size()) *
-                 (1.0 - confidence))));
+                 (1.0 - confidence) - 1e-9)));
 
     long double tailSum = 0.0L;
     for (size_t i = 0; i < tailCount; ++i) {

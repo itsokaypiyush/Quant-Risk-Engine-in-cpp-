@@ -32,6 +32,16 @@ TEST(RiskMetrics, HistoricalAndParametricCVaR) {
               0.0);
 }
 
+TEST(RiskMetrics, HistoricalCVaRUsesExactTailCountAtIntegerBoundaries) {
+    vector<double> returns;
+    for (int i = 1; i <= 100; ++i) {
+        returns.push_back(-0.001 * i);
+    }
+
+    EXPECT_NEAR(RiskMetrics::historicalCVaR(returns, 0.95), 0.098, 1e-12);
+    EXPECT_NEAR(RiskMetrics::historicalCVaR(returns, 0.99), 0.100, 1e-12);
+}
+
 TEST(RiskMetrics, MaximumDrawdownUsesPeakToTroughLoss) {
     const vector<double> prices{100.0, 120.0, 90.0, 110.0, 80.0};
 
