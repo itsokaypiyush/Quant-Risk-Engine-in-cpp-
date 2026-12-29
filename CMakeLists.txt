@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(qre
     src/RiskEngine.cpp
     src/RiskReport.cpp
+    src/Backtest.cpp
     src/Date.cpp
     src/MarketData.cpp
     src/ReturnCalculator.cpp
@@ -42,6 +43,7 @@ if(QRE_BUILD_TESTS)
     add_executable(qre_tests
         tests/test_risk_engine.cpp
         tests/test_risk_report.cpp
+        tests/test_backtest.cpp
         tests/test_market_data.cpp
         tests/test_statistics.cpp
         tests/test_portfolio.cpp
