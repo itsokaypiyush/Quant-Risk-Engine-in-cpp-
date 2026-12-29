@@ -7,7 +7,7 @@
 namespace qre {
 
 struct MonteCarloResult {
-    // Dimensions are path, time step, and asset.
+    // Dimensions are path, time step, and asset. Empty if storePaths is false.
     std::vector<std::vector<std::vector<double>>> paths;
     // Sum of weighted one-period returns over the simulated horizon.
     std::vector<double> portfolioReturns;
@@ -26,7 +26,8 @@ public:
         std::size_t pathCount,
         std::size_t horizon,
         std::uint64_t seed,
-        double confidence = 0.95);
+        double confidence = 0.95,
+        bool storePaths = true);
 };
 
 }  // namespace qre

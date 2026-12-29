@@ -54,3 +54,17 @@ TEST(MonteCarlo, RejectsInvalidCovarianceAndDimensions) {
     EXPECT_THROW(MonteCarlo::simulate({0.0}, {{1.0}}, {1.0}, 0, 1, 1),
                  invalid_argument);
 }
+
+TEST(MonteCarlo, PathStorageDoesNotChangeOutcomes) {
+    const auto simulate = [](bool store) {
+        return MonteCarlo::simulate({0, 0}, {{0.02, 0.01}, {0.01, 0.04}},
+                                    {0.7, 0.3}, 200, 5, 42, 0.95, store);
+    };
+    const auto full = simulate(true);
+    const auto compact = simulate(false);
+    ASSERT_EQ(full.paths.size(), 200u);
+    EXPECT_TRUE(compact.paths.empty());
+    EXPECT_EQ(full.portfolioReturns, compact.portfolioReturns);
+    EXPECT_EQ(full.valueAtRisk, compact.valueAtRisk);
+    EXPECT_EQ(full.conditionalValueAtRisk, compact.conditionalValueAtRisk);
+}
