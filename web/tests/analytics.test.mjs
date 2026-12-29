@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { drawdownPeriod, lossSeries, plotScale, signedScale } from "../app/analytics.ts";
+import { requestHeaders, revision } from "./endpoint.mjs";
 
 const series = (...values) => values.map((value, i) => ({ date: "day " + (i + 1), value }));
 
@@ -51,7 +52,7 @@ test(
   { skip: !process.env.RISKFORGE_TEST_URL },
   async () => {
     const common = {
-      revision: "sample-v1",
+      revision,
       start: "2024-11-25",
       end: "2025-11-24",
       weights: { TECH: 0.4, BANK: 0.25, ENERGY: 0.2, INDEX: 0.15 },
@@ -60,7 +61,8 @@ test(
     async function post(path, options) {
       const res = await fetch(process.env.RISKFORGE_TEST_URL + "/v1/" + path, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: requestHeaders(),
+        redirect: "error",
         body: JSON.stringify({ ...common, ...options }),
       });
       assert.equal(res.status, 200);

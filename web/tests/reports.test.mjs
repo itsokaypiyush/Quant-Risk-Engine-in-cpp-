@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { previousPeriod, compare, reportCsv, limitState } from "../app/reports.ts";
+import { requestHeaders, revision } from "./endpoint.mjs";
 test("Earlier inclusive dates respect leap days and sample bounds", () => {
   assert.deepEqual(previousPeriod("2024-03-01", "2024-03-03", "2023-01-03"), {
     start: "2024-02-27",
@@ -52,14 +53,15 @@ test(
         start,
         end,
         limits,
-        revision: "sample-v1",
+        revision,
         weights: { TECH: 0.6, BANK: 0.4 },
         confidence: 0.95,
         config: { evt_threshold: 0.01 },
       };
       const res = await fetch(process.env.RISKFORGE_TEST_URL + "/v1/analyses", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: requestHeaders(),
+        redirect: "error",
         body: JSON.stringify(request),
       });
       assert.equal(res.status, 200);

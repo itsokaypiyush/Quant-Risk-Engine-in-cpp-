@@ -1,0 +1,15 @@
+**
+!api/
+!api/price_windows.py
+!api/stage_sample.py
+!data/
+!data/sample_prices.csv
+!web/
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/next.config.mjs
+!web/app/
+!web/app/**
+!web/tests/
+!web/tests/**
