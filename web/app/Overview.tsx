@@ -7,7 +7,9 @@ import {
   ShieldAlert,
   TrendingDown,
 } from "lucide-react";
-import Chart, { performance } from "./Chart";
+import { performance, signedScale } from "./analytics";
+import Diagnostics from "./Diagnostics";
+import Chart from "./Chart";
 import { assets, colors, label, pct, show, type Snapshot } from "./risk";
 
 export function Overview({ snapshot, onMetrics }: { snapshot: Snapshot; onMetrics: () => void }) {
@@ -52,6 +54,12 @@ export function Overview({ snapshot, onMetrics }: { snapshot: Snapshot; onMetric
     },
   ];
   let offset = 0;
+  const vol = get("volatility").value;
+  const shares = active.map((s) => {
+    const v = get("risk_contribution", s).value;
+    return v !== null && vol ? v / vol : null;
+  });
+  const position = signedScale(shares, 1);
   const regime = get("high_vol_probability");
   return (
     <>
@@ -149,10 +157,9 @@ export function Overview({ snapshot, onMetrics }: { snapshot: Snapshot; onMetric
                 </tr>
               </thead>
               <tbody>
-                {active.map((s) => {
+                {active.map((s, i) => {
                   const m = get("risk_contribution", s);
-                  const vol = get("volatility").value;
-                  const share = m.value !== null && vol ? m.value / vol : null;
+                  const share = shares[i];
                   return (
                     <tr key={s}>
                       <td>
@@ -166,7 +173,7 @@ export function Overview({ snapshot, onMetrics }: { snapshot: Snapshot; onMetric
                           <span
                             style={{
                               background: colors[s],
-                              width: Math.min(100, Math.abs(share ?? 0) * 100) + "%",
+                              ...position(share ?? 0),
                             }}
                           />
                         </span>
@@ -217,34 +224,37 @@ export function Overview({ snapshot, onMetrics }: { snapshot: Snapshot; onMetric
 
 export function Metrics({ snapshot }: { snapshot: Snapshot }) {
   return (
-    <section className="panel">
-      <h2>Metric details</h2>
-      <p>
-        Returns, losses and volatility are per observation unless labeled otherwise. Ratios are
-        annualized. EVT uses a 1% loss threshold.
-      </p>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Metric</th>
-              <th>Scope</th>
-              <th>Value</th>
-              <th>Availability</th>
-            </tr>
-          </thead>
-          <tbody>
-            {snapshot.result.metrics.map((m) => (
-              <tr key={m.name + m.scope}>
-                <td>{label(m.name)}</td>
-                <td>{m.scope}</td>
-                <td>{show(m)}</td>
-                <td className={m.note ? "warn" : ""}>{m.note || "Available"}</td>
+    <>
+      <Diagnostics snapshot={snapshot} />
+      <section className="panel">
+        <h2>Metric details</h2>
+        <p>
+          Returns, losses and volatility are per observation unless labeled otherwise. Ratios are
+          annualized. EVT uses a 1% loss threshold.
+        </p>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Scope</th>
+                <th>Value</th>
+                <th>Availability</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+            </thead>
+            <tbody>
+              {snapshot.result.metrics.map((m) => (
+                <tr key={m.name + m.scope}>
+                  <td>{label(m.name)}</td>
+                  <td>{m.scope}</td>
+                  <td>{show(m)}</td>
+                  <td className={m.note ? "warn" : ""}>{m.note || "Available"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
   );
 }

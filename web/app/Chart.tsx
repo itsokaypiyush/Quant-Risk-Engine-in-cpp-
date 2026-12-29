@@ -1,17 +1,7 @@
 import { useState } from "react";
 import { date, pct, type Point } from "./risk";
 
-// Every point is a close. Subranges start at the preceding retained close.
-export function performance(rows: Point[], drawdown = false) {
-  let wealth = 1,
-    peak = 1;
-  return rows.map(({ date, value }) => {
-    wealth *= 1 + value;
-    peak = Math.max(peak, wealth);
-    return { date, value: drawdown ? wealth / peak - 1 : wealth - 1 };
-  });
-}
-
+import { performance, plotScale } from "./analytics";
 export default function Chart({ rows }: { rows: Point[] }) {
   const [range, setRange] = useState(0);
   const [draw, setDraw] = useState(false);
@@ -24,16 +14,7 @@ export default function Chart({ rows }: { rows: Point[] }) {
   ] as const;
   const data = performance(rows.slice(-range), draw);
   const values = data.map((d) => d.value);
-  const lo = Math.min(0, ...values),
-    hi = Math.max(0, ...values);
-  const step = Math.pow(10, Math.floor(Math.log10((hi - lo || 0.01) / 4)));
-  const unit = [1, 2, 2.5, 5, 10].map((v) => v * step).find((v) => v >= (hi - lo) / 5) ?? step * 10;
-  const low = Math.floor(lo / unit) * unit,
-    high = Math.ceil(hi / unit) * unit || (lo ? 0 : unit * 4);
-  const span = high - low;
-  const ticks = Array.from({ length: Math.round(span / unit) + 1 }, (_, i) => low + i * unit);
-  const x = (i: number) => (data.length === 1 ? 50 : (100 * i) / (data.length - 1));
-  const y = (v: number) => (100 * (high - v)) / span;
+  const { ticks, x, y } = plotScale(values, data.length);
   const line = values.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join(" ");
   const index = Math.min(hover ?? data.length - 1, data.length - 1);
   const current = data[index];

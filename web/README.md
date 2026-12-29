@@ -47,3 +47,23 @@ and a 2% VaR alert. Expect three returns, one dropped date, historical VaR of
 about 2.35% and CVaR of about 2.63%. A two-observation historical window
 gives one forecast and one exceedance. This example checks wiring only.
 See the [contract](../docs/riskforge/API_CONTRACTS.md).
+
+## Interactive analytics
+
+Switch between VaR and CVaR to compare one-session losses. The regime panel shows
+the last filtered probabilities. Drawdown dates use the full retained series,
+starting at wealth 1. Recovery is the first close back at or above the peak.
+The signed contribution bars use the same scale across holdings.
+
+Run a backtest and move across the plot or use arrow keys, Home and End.
+Loss is the negative of the realized return. The red markers and the Breaches
+filter use the engine's flags. Selecting a date in the table updates the chart.
+
+Run the analytics checks in the web directory with Node 24 or newer.
+Set the optional URL for the integration test against the synthetic API.
+Leave it unset for the five offline tests.
+
+```powershell
+$env:RISKFORGE_TEST_URL = 'http://127.0.0.1:8080/api'
+npm test
+```
