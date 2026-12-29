@@ -3,8 +3,6 @@
 #include <cstddef>
 #include <vector>
 
-using namespace std;
-
 namespace qre {
 
 struct GeneralizedParetoFit {
@@ -12,8 +10,8 @@ struct GeneralizedParetoFit {
     double shape{0.0};
     double scale{0.0};
     double exceedanceProbability{0.0};
-    size_t tailObservations{0};
-    size_t totalObservations{0};
+    std::size_t tailObservations{0};
+    std::size_t totalObservations{0};
 };
 
 class ExtremeValueTheory {
@@ -21,9 +19,9 @@ public:
     // Fits a GPD to losses strictly above the configurable threshold.
     // At least minTailObservations exceedances are required (default: 20).
     static GeneralizedParetoFit fit(
-        const vector<double>& losses,
+        const std::vector<double>& losses,
         double threshold,
-        size_t minTailObservations = 20);
+        std::size_t minTailObservations = 20);
 
     // confidence is a decimal probability, for example 0.995.
     // The requested quantile must lie beyond the fitted threshold.
