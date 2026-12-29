@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/RiskMetrics.hpp"
 #include "qre/Statistics.hpp"

@@ -1,6 +1,9 @@
 #include "qre/Statistics.hpp"
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
 
 using namespace std;
 

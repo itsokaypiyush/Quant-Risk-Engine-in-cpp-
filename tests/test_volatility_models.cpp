@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <cstddef>
+#include <random>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/VolatilityModels.hpp"
 

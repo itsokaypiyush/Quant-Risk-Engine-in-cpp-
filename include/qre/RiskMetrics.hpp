@@ -1,6 +1,7 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <cstddef>
+#include <vector>
 
 using namespace std;
 

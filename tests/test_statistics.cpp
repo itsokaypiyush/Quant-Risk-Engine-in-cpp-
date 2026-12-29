@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/CovarianceCalculator.hpp"
 #include "qre/Statistics.hpp"

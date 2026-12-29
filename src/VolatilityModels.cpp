@@ -1,6 +1,12 @@
 #include "qre/VolatilityModels.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <vector>
 
 using namespace std;
 

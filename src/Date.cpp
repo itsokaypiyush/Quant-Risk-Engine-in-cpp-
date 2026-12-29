@@ -1,6 +1,11 @@
 #include "qre/Date.hpp"
 
-#include <bits/stdc++.h>
+#include <cctype>
+#include <cstddef>
+#include <cstdio>
+#include <stdexcept>
+#include <string>
+#include <tuple>
 
 using namespace std;
 

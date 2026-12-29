@@ -1,4 +1,5 @@
-#include <bits/stdc++.h>
+#include <exception>
+#include <iostream>
 
 #include "qre/MarketData.hpp"
 #include "qre/ReturnCalculator.hpp"

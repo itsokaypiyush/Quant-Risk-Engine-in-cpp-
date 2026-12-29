@@ -1,6 +1,13 @@
 #include "qre/MonteCarlo.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <random>
+#include <stdexcept>
+#include <utility>
+#include <vector>
 
 #include "qre/RiskMetrics.hpp"
 

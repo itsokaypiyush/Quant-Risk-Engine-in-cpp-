@@ -1,6 +1,18 @@
 #include "qre/MarketData.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <fstream>
+#include <istream>
+#include <limits>
+#include <locale>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace std;
 

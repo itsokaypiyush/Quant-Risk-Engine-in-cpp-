@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cstddef>
+#include <random>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/ExtremeValueTheory.hpp"
 

@@ -1,6 +1,10 @@
 #include "qre/RiskMetrics.hpp"
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/Statistics.hpp"
 

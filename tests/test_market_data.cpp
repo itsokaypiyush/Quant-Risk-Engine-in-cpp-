@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 
 #include "qre/MarketData.hpp"
 #include "qre/ReturnCalculator.hpp"

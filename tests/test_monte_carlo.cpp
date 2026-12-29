@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
-#include <bits/stdc++.h>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
 
 #include "qre/CovarianceCalculator.hpp"
 #include "qre/MonteCarlo.hpp"

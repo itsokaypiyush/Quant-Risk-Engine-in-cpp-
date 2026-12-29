@@ -1,6 +1,11 @@
 #include "qre/Portfolio.hpp"
 
-#include <bits/stdc++.h>
+#include <cmath>
+#include <cstddef>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 using namespace std;
 

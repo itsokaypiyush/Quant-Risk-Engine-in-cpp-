@@ -1,6 +1,9 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <cstddef>
+#include <istream>
+#include <string>
+#include <vector>
 
 #include "qre/Date.hpp"
 
