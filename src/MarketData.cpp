@@ -71,6 +71,9 @@ MarketData MarketData::fromCsv(istream& in, MissingPolicy policy) {
     string line;
     if (!getline(in, line)) throw runtime_error("empty CSV");
 
+    if (line.compare(0, 3, "\xEF\xBB\xBF") == 0) {
+        line.erase(0, 3);
+    }
     auto header = split(line);
     if (header.size() < 2 || header[0] != "date") {
         throw runtime_error("header must be: date,SYM1,...");
