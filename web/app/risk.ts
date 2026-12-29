@@ -106,20 +106,38 @@ export function show(m: Metric) {
   return ["sharpe", "sortino"].includes(m.name) ? m.value.toFixed(2) : pct(m.value);
 }
 
+// Client-only, in-memory credential. Never persist it or include it in snapshots.
+let accessToken = "";
+export function setAccessToken(token: string) {
+  accessToken = token;
+}
+
 export async function post<T>(
   route: "analyses" | "backtests",
   body: object,
   signal: AbortSignal,
 ): Promise<T> {
+  const token = accessToken;
   const response = await fetch("/api/v1/" + route, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
   }).catch(() => {
     throw new Error("Cannot reach the local API. Check that riskforge_api is running.");
   });
   const data = await response.json().catch(() => null);
+  if (response.status === 401 && !signal.aborted && token === accessToken) {
+    setAccessToken("");
+    window.dispatchEvent(new Event("riskforge:locked"));
+    throw new Error("Access token required.");
+  }
+  if (response.status === 429) throw new Error("Request limit reached. Try again in one minute.");
   if (data?.error?.code === "REVISION_EXPIRED")
     throw new Error("Snapshot expired. Reconfigure the dashboard for the current revision.");
   if (!response.ok || !data)

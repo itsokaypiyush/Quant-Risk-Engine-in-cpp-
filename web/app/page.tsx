@@ -8,6 +8,8 @@ import {
   Download,
   FlaskConical,
   LoaderCircle,
+  LockKeyhole,
+  LogOut,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -16,6 +18,7 @@ import {
   pct,
   initial,
   market,
+  setAccessToken,
   sourceLabel,
   shortRevision,
   revision,
@@ -31,7 +34,67 @@ import Backtest from "./Backtest";
 import { Overview, Metrics } from "./Overview";
 
 const tabs = ["Overview", "Risk metrics", "Backtesting", "Reports"];
-export default function Dashboard() {
+export default function Workspace() {
+  const [session, setSession] = useState<"preview" | "locked" | "active">(
+    market ? "locked" : "preview",
+  );
+  const [invalid, setInvalid] = useState(false);
+  function lock() {
+    setAccessToken("");
+    setSession("locked");
+    setInvalid(false);
+  }
+  useEffect(() => {
+    const reject = () => {
+      setInvalid(session === "active");
+      setSession("locked");
+    };
+    window.addEventListener("riskforge:locked", reject);
+    return () => window.removeEventListener("riskforge:locked", reject);
+  }, [session]);
+  if (session !== "locked") return <Dashboard onLock={session === "active" ? lock : undefined} />;
+  return (
+    <main className="gate">
+      <form
+        method="post"
+        className="panel"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          setAccessToken(String(new FormData(form).get("token")).trim());
+          form.reset();
+          setSession("active");
+        }}
+      >
+        <div className="brand">
+          <LockKeyhole size={22} /> RiskForge
+        </div>
+        <h1>Unlock workspace</h1>
+        <p>
+          Enter your personal staging token. Access lasts until you sign out or reload this page.
+        </p>
+        <label>
+          Access token
+          <input
+            name="token"
+            type="password"
+            autoComplete="off"
+            required
+            maxLength={64}
+            pattern="[a-f0-9]{64}"
+            title="64 lowercase hexadecimal characters"
+          />
+        </label>
+        {invalid && <p role="alert">Token rejected. Check your staging credentials.</p>}
+        <button type="submit" className="primary submit">
+          Unlock
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Dashboard({ onLock }: { onLock?: () => void }) {
   const [tab, setTab] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [busy, setBusy] = useState(true);
@@ -93,6 +156,11 @@ export default function Dashboard() {
             ))}
           </nav>
           <div className="tools">
+            {onLock && (
+              <button className="outline" aria-label="Sign out" title="Sign out" onClick={onLock}>
+                <LogOut size={16} />
+              </button>
+            )}
             <span className="badge">
               {market ? <Database size={14} /> : <FlaskConical size={14} />}
               {sourceLabel}

@@ -11,6 +11,24 @@
 * {
   box-sizing: border-box;
 }
+.gate {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+.gate form {
+  width: min(100%, 420px);
+}
+.gate .brand {
+  color: var(--mint);
+  margin-bottom: 24px;
+}
+.gate input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
 body {
   margin: 0;
   background: var(--bg);
