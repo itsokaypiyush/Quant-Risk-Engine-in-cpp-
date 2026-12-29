@@ -82,3 +82,9 @@ TEST(RiskMetrics, TrackingErrorUsesActiveReturnVolatility) {
     EXPECT_THROW(RiskMetrics::trackingError({0.01}, {0.01, 0.02}),
                  invalid_argument);
 }
+
+TEST(RiskMetrics, ParametricRiskMatchesNormalReference) {
+    const vector<double> returns{-0.02, -0.01, 0.0, 0.01, 0.02};
+    EXPECT_NEAR(RiskMetrics::parametricVaR(returns, 0.95), 0.0260074194, 1e-8);
+    EXPECT_NEAR(RiskMetrics::parametricCVaR(returns, 0.95), 0.0326143532, 1e-8);
+}
