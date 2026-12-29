@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(qre
+    src/RiskEngine.cpp
     src/Date.cpp
     src/MarketData.cpp
     src/ReturnCalculator.cpp
@@ -38,6 +39,7 @@ if(QRE_BUILD_TESTS)
     FetchContent_MakeAvailable(googletest)
     enable_testing()
     add_executable(qre_tests
+        tests/test_risk_engine.cpp
         tests/test_market_data.cpp
         tests/test_statistics.cpp
         tests/test_portfolio.cpp
