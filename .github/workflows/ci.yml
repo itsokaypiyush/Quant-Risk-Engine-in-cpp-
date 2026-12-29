@@ -26,3 +26,7 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Rehearse synthetic release and rollback locally
+        if: runner.os == 'Linux'
+        timeout-minutes: 20
+        run: python3 -B release/rehearse.py
