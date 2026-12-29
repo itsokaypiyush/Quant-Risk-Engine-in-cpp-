@@ -41,5 +41,8 @@ if(QRE_BUILD_TESTS)
     add_test(NAME RiskForge.Http
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_http.py"
                 "$<TARGET_FILE:riskforge_api>")
-    set_tests_properties(RiskForge.Http PROPERTIES TIMEOUT 90)
+    add_test(NAME RiskForge.Staging
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_staging.py"
+                "$<TARGET_FILE:riskforge_api>")
+    set_tests_properties(RiskForge.Http RiskForge.Staging PROPERTIES TIMEOUT 90)
 endif()

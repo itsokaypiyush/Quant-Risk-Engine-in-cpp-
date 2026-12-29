@@ -82,9 +82,13 @@ Window align(const Query& q, const Json& response) {
         const auto revision = response.at("revision").get<std::string>();
         const auto source = response.at("source").get<std::string>();
         check(!revision.empty() && (q.revision.empty() || revision == q.revision));
-        // Only the sample calendar is enabled until the provider agreement is final.
-        check(source == "synthetic" && response.at("currency") == "XXX" &&
-              response.at("basis") == "synthetic" && response.at("calendar") == "sample-weekdays");
+        if (source == "market") {
+            check(response.at("currency") == "INR" && response.at("calendar") == "XNSE" &&
+                  response.at("basis") == "split_dividend_adjusted_close");
+        } else {
+            check(source == "synthetic" && response.at("currency") == "XXX" &&
+                  response.at("basis") == "synthetic" && response.at("calendar") == "sample-weekdays");
+        }
         const auto& rows = response.at("rows");
         check(rows.is_array() && rows.size() <= 1000);
         std::ostringstream csv;

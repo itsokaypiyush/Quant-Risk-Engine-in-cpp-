@@ -44,5 +44,6 @@ struct Window {
     std::string revision, source;
 };
 
+Json parseProviderBody(const std::string& body);
 Window align(const Query& query, const Json& response);
 }  // namespace riskforge

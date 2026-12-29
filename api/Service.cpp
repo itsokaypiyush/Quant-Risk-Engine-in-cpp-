@@ -25,8 +25,8 @@ void budget(bool ok) {
     if (!ok) throw Failure(413, "REQUEST_TOO_LARGE", "Local workload limit exceeded");
 }
 
-Json parse(const string& body) {
-    budget(body.size() <= 65536);
+Json parse(const string& body, size_t limit = 65536) {
+    budget(body.size() <= limit);
     vector<set<string>> keys;
     try {
         return Json::parse(body, [&](int depth, Json::parse_event_t event, Json& value) {
@@ -250,6 +250,14 @@ Json execute(const Provider& provider, const Json& req, bool rolling) {
     return result;
 }
 }  // namespace
+
+Json parseProviderBody(const std::string& body) {
+    try {
+        return parse(body, 4 * 1024 * 1024);
+    } catch (const Failure&) {
+        throw Failure(502, "INVALID_PROVIDER_RESPONSE", "Invalid price response");
+    }
+}
 
 Response error(int status, const std::string& code, const std::string& message,
                const std::string& field) {
