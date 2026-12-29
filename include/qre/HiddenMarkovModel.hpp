@@ -24,6 +24,7 @@ struct HmmFit {
 class HiddenMarkovModel {
 public:
     // Fits a two-state Gaussian HMM using multi-start Baum-Welch.
+    // Fitted states are ordered by increasing variance.
     static HmmFit fit(const std::vector<double>& observations,
                       std::size_t maxIterations = 500,
                       double tolerance = 1e-6);

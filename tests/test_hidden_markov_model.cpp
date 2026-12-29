@@ -73,3 +73,34 @@ TEST(HiddenMarkovModel, RejectsDegenerateOrInvalidInputs) {
     invalid.variances[0] = 0.0;
     EXPECT_THROW(HiddenMarkovModel::filter({0.1}, invalid), invalid_argument);
 }
+
+TEST(HiddenMarkovModel, OrdersFitByVarianceWithoutChangingLikelihood) {
+    const vector<double> observations{-5, -3, -6, -4, 3, 3.1, 2.9, 3.2, 3.1,
+                                      -4, -6, 3, 3.1, 2.9, 3, 3.1};
+    const auto fit = HiddenMarkovModel::fit(observations);
+    const auto& p = fit.parameters;
+    EXPECT_LE(p.variances[0], p.variances[1]);
+
+    // Independently sum forward densities with the returned state labels.
+    auto prior = p.initialProbabilities;
+    double likelihood = 0;
+    for (double x : observations) {
+        array<double, 2> mass{};
+        for (size_t i = 0; i < 2; ++i) {
+            const double d = x - p.means[i];
+            const double v = p.variances[i];
+            mass[i] = prior[i] * exp(-d * d / (2 * v)) / sqrt(2 * acos(-1.0) * v);
+        }
+        const double scale = mass[0] + mass[1];
+        likelihood += log(scale);
+        for (size_t i = 0; i < 2; ++i) {
+            prior[i] = (mass[0] * p.transitionProbabilities[0][i] +
+                        mass[1] * p.transitionProbabilities[1][i]) / scale;
+        }
+    }
+    EXPECT_NEAR(likelihood, fit.logLikelihood, 1e-10);
+
+    TwoStateHmmParameters reversed;
+    reversed.variances = {4.0, 0.01};
+    EXPECT_GT(HiddenMarkovModel::filter({3.0}, reversed).front()[0], 0.99);
+}
