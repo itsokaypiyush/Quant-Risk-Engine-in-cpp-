@@ -1,5 +1,5 @@
 """Offline end-to-end tests. Use only fabricated quotes and temporary SQLite files."""
-import csv
+
 import http.client
 from http.server import HTTPServer
 import json
@@ -14,29 +14,21 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 from price_windows import Handler, Snapshot  # noqa: E402
+from stage_sample import create  # noqa: E402
 
 EXE = sys.argv.pop()
 QUERY = dict(start="2023-03-10", end="2023-03-15", weights={"TECH": .6, "BANK": .4})
-PROFILE = dict(source="synthetic", currency="XXX", calendar="sample-weekdays",
-               timezone="UTC", basis="synthetic")
 
 
 class Staging(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.db = Path(temp.name) / "market.db"
+        folder = Path(temp.name) / "snapshot"
+        self.manifest = create(folder)
+        self.db = folder / "sample.db"
         self.con = sqlite3.connect(self.db)
         self.addCleanup(self.con.close)
-        self.con.execute("CREATE TABLE prices (date TEXT, symbol TEXT, close REAL NOT NULL, "
-                         "PRIMARY KEY (date, symbol))")
-        with (ROOT / "data/sample_prices.csv").open() as f:
-            prices = list(csv.DictReader(f))
-        self.manifest = dict(PROFILE, sessions=[r["date"] for r in prices])
-        self.con.executemany("INSERT INTO prices VALUES (?,?,?)",
-                             [(r["date"], s, float(v)) for r in prices
-                              for s, v in r.items() if s != "date" and v])
-        self.con.commit()
 
     def serve(self):
         server = HTTPServer(("127.0.0.1", 0), Handler)
@@ -74,6 +66,7 @@ class Staging(unittest.TestCase):
 
     def test_equivalence_and_privacy(self):
         bridge = self.serve()
+        self.assertEqual(bridge.snapshot.dashboard()["first"], "2023-01-03")
         original = bridge.snapshot.fetch
         seen = []
 
@@ -102,7 +95,7 @@ class Staging(unittest.TestCase):
         self.assertEqual(self.request(staged, dict(QUERY, end="2030-01-01"), 503), "DATA_NOT_READY")
         self.assertEqual(self.request(staged, dict(QUERY, weights={"UNKNOWN": 1}), 404), "UNKNOWN_SYMBOL")
         self.assertEqual(self.request(bridge.server_port, QUERY, 400,
-                                                    "/internal/v1/price-windows"), "INVALID_REQUEST")
+                                      "/internal/v1/price-windows"), "INVALID_REQUEST")
 
     def test_revision_and_missing_session(self):
         server = self.serve()
