@@ -3,6 +3,9 @@
 import http.client
 from http.server import HTTPServer
 import json
+import os
+import secrets
+from unittest.mock import patch
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -13,7 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
-from price_windows import Handler, Snapshot  # noqa: E402
+from price_windows import Handler, Snapshot, provider_token  # noqa: E402
 from stage_sample import create  # noqa: E402
 
 EXE = sys.argv.pop()
@@ -22,6 +25,8 @@ QUERY = dict(start="2023-03-10", end="2023-03-15", weights={"TECH": .6, "BANK": 
 
 class Staging(unittest.TestCase):
     def setUp(self):
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("RISKFORGE_")}
+        self.user = None
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         folder = Path(temp.name) / "snapshot"
@@ -34,15 +39,17 @@ class Staging(unittest.TestCase):
         server = HTTPServer(("127.0.0.1", 0), Handler)
         self.addCleanup(server.server_close)
         server.snapshot = Snapshot(self.db, self.manifest)
+        with patch.dict(os.environ, self.env, clear=True):
+            server.token = provider_token(self.manifest["source"])
         thread = threading.Thread(target=server.serve_forever, args=(.05,), daemon=True)
         thread.start()
         self.addCleanup(thread.join, 2)
         self.addCleanup(server.shutdown)
         return server
 
-    def api(self, *flags):
+    def api(self, *flags, audit=None):
         proc = subprocess.Popen([EXE, *flags, "--ephemeral"], cwd=ROOT,
-                                stdout=subprocess.PIPE, text=True)
+                                stdout=subprocess.PIPE, text=True, env=self.env, stderr=audit)
         self.addCleanup(proc.stdout.close)
         self.addCleanup(proc.wait, timeout=5)
         self.addCleanup(proc.terminate)
@@ -51,7 +58,10 @@ class Staging(unittest.TestCase):
     def request(self, port, body, status=200, route="/api/v1/analyses"):
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         try:
-            conn.request("POST", route, json.dumps(body), {"Content-Type": "application/json"})
+            headers = {"Content-Type": "application/json"}
+            if self.user:
+                headers["Authorization"] = "Bearer " + self.user
+            conn.request("POST", route, json.dumps(body), headers)
             reply = conn.getresponse()
             data = json.loads(reply.read())
             if isinstance(status, dict):
@@ -116,6 +126,67 @@ class Staging(unittest.TestCase):
         # A closed loopback port may time out on Windows or refuse immediately.
         self.request(api, QUERY, {503: "PROVIDER_UNAVAILABLE", 504: "PROVIDER_TIMEOUT"})
 
+    def protect(self):
+        self.user = secrets.token_hex(32)
+        peer = secrets.token_hex(32)
+        self.env["RISKFORGE_USER_TOKENS"] = self.user + "," + peer
+        self.env["RISKFORGE_PROVIDER_TOKEN"] = secrets.token_hex(32)
+        return peer
+
+    def test_access_limits_redaction_rotation(self):
+        peer = self.protect()
+        owner = self.user
+        service = self.env["RISKFORGE_PROVIDER_TOKEN"]
+        bridge = self.serve()
+        args = ("--staging", str(bridge.server_port), "synthetic")
+        log = tempfile.TemporaryFile()
+        self.addCleanup(log.close)
+        port = self.api(*args, audit=log)
+        self.assertEqual(self.request(bridge.server_port, QUERY, 401,
+                                      "/internal/v1/price-windows"), "UNAUTHENTICATED")
+        for self.user in [None, service]:
+            self.assertEqual(self.request(port, QUERY, 401), "UNAUTHENTICATED")
+            self.request(port, QUERY, 401, "/api/v1/backtests")
+        self.user = owner
+        self.request(port, dict(QUERY, notes="private-marker"), 400)
+        for _ in range(29):
+            self.request(port, {}, 400)
+        self.assertEqual(self.request(port, QUERY, 429), "RATE_LIMITED")
+        self.user = peer
+        self.assertEqual(self.request(port, QUERY)["observations"], 3)
+        self.request(port, {"notes": "x" * 65537}, 413)
+        log.seek(0)
+        events = log.read().decode()
+        for marker in [owner, peer, service, "TECH", "BANK", "private-marker", "weights"]:
+            self.assertNotIn(marker, events)
+        entries = [json.loads(line) for line in events.splitlines()]
+        self.assertTrue(any(e["slot"] == 1 and e["status"] == 429 for e in entries))
+        self.assertTrue(any(e["slot"] == 2 and e["status"] == 200 for e in entries))
+
+        self.protect()
+        new_user = self.user
+        replacement = self.api(*args)
+        self.user = owner
+        self.request(replacement, QUERY, 401)
+        self.user = new_user
+        self.assertEqual(self.request(replacement, QUERY, 503), "PROVIDER_UNAVAILABLE")
+        bridge.token = self.env["RISKFORGE_PROVIDER_TOKEN"]
+        self.request(replacement, QUERY)
+        self.user = peer
+        self.request(port, QUERY, 503)
+
+    def test_market_requires_separate_credentials(self):
+        with patch.dict(os.environ, self.env, clear=True):
+            with self.assertRaises(ValueError):
+                provider_token("market")
+        token = secrets.token_hex(32)
+        for config in [{}, {"RISKFORGE_PROVIDER_TOKEN": token},
+                       {"RISKFORGE_PROVIDER_TOKEN": token, "RISKFORGE_USER_TOKENS": token}]:
+            result = subprocess.run([EXE, "--staging", "8090", "market", "--ephemeral"],
+                                    env={**self.env, **config}, capture_output=True, timeout=5)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn(token.encode(), result.stderr)
+
     def test_market_profile_with_fabricated_prices(self):
         # Exercise the proposed NSE profile, never use these prices for actual analysis.
         self.con.execute("DELETE FROM prices")
@@ -130,6 +201,7 @@ class Staging(unittest.TestCase):
                            ("timezone", "UTC"), ("sessions", ["2025-01-02", "2025-01-07"])]:
             with self.assertRaises(ValueError):
                 Snapshot(self.db, {**self.manifest, field: bad})
+        self.protect()
         server = self.serve()
         args = ("--staging", str(server.server_port))
         body = dict(start="2025-01-03", end="2025-01-07", weights={"TCS": 1})

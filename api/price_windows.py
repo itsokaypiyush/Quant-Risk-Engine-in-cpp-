@@ -6,6 +6,9 @@ from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import math
+import os
+import re
+import secrets
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
@@ -118,6 +121,15 @@ class Snapshot:
         return dict(self.metadata, prior=prior, rows=rows)
 
 
+def provider_token(source):
+    token = os.getenv("RISKFORGE_PROVIDER_TOKEN")
+    if token is None and source == "synthetic":
+        return None
+    if not token or not re.fullmatch("[a-f0-9]{64}", token):
+        raise ValueError("A valid provider credential is required")
+    return token
+
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -139,6 +151,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path != "/internal/v1/price-windows":
                 raise Rejected(404, "INVALID_REQUEST")
+            token = self.server.token
+            if token is not None:
+                values = self.headers.get_all("Authorization", [])
+                if len(values) != 1 or not secrets.compare_digest(
+                        values[0].encode(), ("Bearer " + token).encode()):
+                    raise Rejected(401, "UNAUTHENTICATED")
             if self.headers.get_content_type() != "application/json":
                 raise Rejected(400, "INVALID_REQUEST")
             size = int(self.headers.get("Content-Length", "0"))
@@ -173,5 +191,6 @@ if __name__ == "__main__":
         raise SystemExit(0)
     with HTTPServer(("127.0.0.1", args.port), Handler) as server:
         server.snapshot = snapshot
+        server.token = provider_token(snapshot.metadata["source"])
         print(server.server_port, snapshot.metadata["source"], snapshot.metadata["revision"], flush=True)
         server.serve_forever()

@@ -1,6 +1,7 @@
 """Run against a spawned executable or an already-running local container port."""
 import http.client
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -22,6 +23,8 @@ class ApiTests(unittest.TestCase):
             cls.port = int(target)
             return
         server = subprocess.Popen([target, "--ephemeral"], cwd=ROOT,
+                                  env={k: v for k, v in os.environ.items()
+                                       if not k.startswith("RISKFORGE_")},
                                   stdout=subprocess.PIPE, text=True)
         cls.addClassCleanup(server.stdout.close)
         cls.addClassCleanup(server.wait, timeout=5)

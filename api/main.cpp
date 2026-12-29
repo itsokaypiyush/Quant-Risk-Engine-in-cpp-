@@ -1,3 +1,5 @@
+#include "Access.hpp"
+#include <atomic>
 #include "Prices.hpp"
 #include "Service.hpp"
 #include <httplib.h>
@@ -15,13 +17,15 @@ namespace {
 // Local staging is opt-in. No caller-supplied host, URL or portfolio data.
 class StagingProvider final : public riskforge::Provider {
 public:
-    StagingProvider(int port, std::string source) : port_(port), source_(std::move(source)) {}
+    StagingProvider(int port, std::string source, std::string token)
+        : port_(port), source_(std::move(source)), token_(std::move(token)) {}
 
     riskforge::Json fetch(const riskforge::Query& q) const override {
         using namespace riskforge;
         Json request{{"symbols", q.symbols}, {"start", q.start}, {"end", q.end}};
         if (!q.revision.empty()) request["revision"] = q.revision;
         httplib::Client client("127.0.0.1", port_);
+        if (!token_.empty()) client.set_bearer_token_auth(token_);
         client.set_connection_timeout(1);
         client.set_write_timeout(2);
         client.set_read_timeout(3);
@@ -39,6 +43,8 @@ public:
             throw Failure(503, "PROVIDER_UNAVAILABLE", "Price provider unavailable");
         }
         if (reply->status == 504) throw Failure(504, "PROVIDER_TIMEOUT", "Price provider timed out");
+        if (reply->status == 401 || reply->status == 403)
+            throw Failure(503, "PROVIDER_UNAVAILABLE", "Price provider unavailable");
         if (reply->status == 500) throw Failure(503, "PROVIDER_UNAVAILABLE", "Price provider unavailable");
         const auto mime = reply->get_header_value("Content-Type");
         if (mime.substr(0, mime.find(';')) != "application/json")
@@ -65,7 +71,7 @@ public:
 
 private:
     int port_;
-    std::string source_;
+    std::string source_, token_;
 };
 
 void send(httplib::Response& res, const riskforge::Response& response) {
@@ -95,6 +101,7 @@ int main(int argc, char** argv) {
         }
         std::unique_ptr<riskforge::Provider> provider;
         const std::string source = staged ? argv[3] : "synthetic";
+        riskforge::Access access(staged, source == "market");
         if (staged) {
             const std::string number = argv[2];
             int port = 0;
@@ -103,7 +110,7 @@ int main(int argc, char** argv) {
             if (parsed.ec != std::errc{} || parsed.ptr != end || port < 1 || port > 65535 ||
                 (!dynamic && port == 8080) || (source != "market" && source != "synthetic"))
                 throw std::runtime_error("Invalid staging port or source");
-            provider = std::make_unique<StagingProvider>(port, source);
+            provider = std::make_unique<StagingProvider>(port, source, access.service());
         } else {
             provider = std::make_unique<riskforge::SampleProvider>("data/sample_prices.csv");
         }
@@ -116,13 +123,37 @@ int main(int argc, char** argv) {
         server.Get("/healthz", [source](const httplib::Request&, httplib::Response& res) {
             send(res, {200, riskforge::Json{{"status","ok"},{"source",source}}.dump()});
         });
+        std::atomic<unsigned long long> sequence{0};
+        std::mutex audit;
         const auto route = [&](const char* path, bool rolling) {
             server.Post(path, [&, rolling](const httplib::Request& req, httplib::Response& res) {
-                if (!jsonType(req)) {
+                const auto begin = std::chrono::steady_clock::now();
+                const auto decision = access.admit(req.get_header_value_count("Authorization") == 1
+                    ? req.get_header_value("Authorization") : "");
+                if (decision.status == 429) {
+                    res.set_header("Retry-After", "60");
+                    send(res, riskforge::error(429, "RATE_LIMITED", "Request limit reached"));
+                } else if (decision.status == 401) {
+                    res.set_header("WWW-Authenticate", "Bearer");
+                    send(res, riskforge::error(401, "UNAUTHENTICATED", "Access token required"));
+                } else if (!jsonType(req)) {
                     send(res, riskforge::error(400, "INVALID_REQUEST", "Expected application/json"));
-                    return;
+                } else {
+                    send(res, riskforge::handle(*provider, req.body, rolling));
                 }
-                send(res, riskforge::handle(*provider, req.body, rolling));
+                if (access.enabled()) {
+                    const auto id = "local-" + std::to_string(++sequence);
+                    res.set_header("X-Request-ID", id);
+                    const auto elapsed = std::chrono::steady_clock::now() - begin;
+                    using namespace std::chrono;
+                    const auto event = riskforge::Json{
+                        {"request_id", id}, {"slot", decision.slot}, {"status", res.status},
+                        {"route", rolling ? "backtests" : "analyses"},
+                        {"time", duration_cast<seconds>(system_clock::now().time_since_epoch()).count()},
+                        {"duration_ms", duration_cast<milliseconds>(elapsed).count()}};
+                    const std::lock_guard<std::mutex> lock(audit);
+                    std::cerr << event.dump() << '\n';
+                }
             });
         };
         route("/api/v1/analyses", false);
