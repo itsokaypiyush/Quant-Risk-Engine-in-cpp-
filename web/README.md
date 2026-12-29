@@ -1,7 +1,8 @@
 # RiskForge web preview
 
 This Next.js and TypeScript dashboard uses the [Phase 8 C++ API](../api/README.md)
-and the repository's synthetic prices. No live market data or accounts are involved.
+and the repository's synthetic prices by default. For an explicitly pinned
+SQLite snapshot see [Phase 12 staging](../docs/riskforge/STAGING.md).
 
 ## Run locally
 

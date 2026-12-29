@@ -1,9 +1,9 @@
 # RiskForge API · Phase 8 local preview
 
-This optional C++17 service runs on **synthetic data only**. It implements the two
+This optional C++17 service defaults to **synthetic data**. It implements the two
 application routes in the [Phase 7 proposal](../docs/riskforge/API_CONTRACTS.md).
-The service exposes no file paths or provider endpoint. The provider agreement
-and live integration are pending. Keep this unauthenticated preview on loopback.
+For opt-in local SQLite integration see [Phase 12 staging](../docs/riskforge/STAGING.md).
+Market data verification is pending. Keep this unauthenticated preview on loopback.
 
 ## Quick start with Docker
 
@@ -75,6 +75,6 @@ an ephemeral localhost port and shuts down its test process afterward.
 - Two workers, a bounded queue and socket timeouts limit local usage. There is no
   hard cancellation of a running model. There is no authentication, TLS, durable
   request tracing, hosted deployment or persistence. The error ID is process-local.
-- Before staging, confirm Piyush's contract, add a separate authenticated provider
+- Before remote staging, confirm Piyush's contract, add a separate authenticated provider
   implementation, validate its exchange sessions, enforce execution deadlines
   and test operational limits. Never fall back to synthetic prices on a live error.
