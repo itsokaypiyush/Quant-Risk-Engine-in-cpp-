@@ -70,10 +70,19 @@ TEST(RiskEngine, RunsSampleDataWritesReportAndComparesPeriods) {
     ASSERT_TRUE(saved.good());
     const string contents((istreambuf_iterator<char>(saved)),
                           istreambuf_iterator<char>());
+    EXPECT_EQ(contents.find("section,metric,value,unit,period,details"), 0u);
     EXPECT_NE(contents.find("annualized_volatility"), string::npos);
     EXPECT_NE(contents.find("comparison,total_return"), string::npos);
     EXPECT_NE(contents.find("settings,confidence"), string::npos);
     saved.close();
+
+    // Only the file report's regime threshold includes equality.
+    config.alertLimits.maximumDailyVaR = report.summary.historicalVaR;
+    config.alertLimits.maximumDrawdown = report.summary.maximumDrawdown;
+    config.alertLimits.turbulentRegimeProbability = report.summary.turbulentRegimeProbability;
+    const RiskReport equal = RiskEngine(config).run();
+    ASSERT_EQ(equal.alerts.size(), 1u);
+    EXPECT_EQ(equal.alerts.front().name, "turbulent_regime");
     EXPECT_EQ(std::remove(reportPath.c_str()), 0);
 }
 

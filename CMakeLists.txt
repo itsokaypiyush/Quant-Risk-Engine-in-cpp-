@@ -84,3 +84,8 @@ install(TARGETS qre
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY include/qre DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+option(RISKFORGE_BUILD_API "Build the optional RiskForge HTTP service" OFF)
+if(RISKFORGE_BUILD_API)
+    add_subdirectory(api)
+endif()
