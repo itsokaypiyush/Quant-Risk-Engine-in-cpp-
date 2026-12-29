@@ -4,6 +4,9 @@ A C++17 library and command-line demo for computing portfolio risk from adjusted
 The included sample is **synthetic**. Its outputs illustrate the APIs and are unsuitable
 for investment decisions.
 
+For RiskForge, see the [dashboard](web/README.md), [SQLite handoff](docs/riskforge/STAGING.md),
+[access controls](docs/riskforge/ACCESS.md) and [local release rehearsal](docs/riskforge/RELEASE.md).
+
 ## Architecture
 
 ```mermaid
