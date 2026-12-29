@@ -31,7 +31,7 @@ the analysis and backtest routes to port 8080 on its own loopback interface.
   Inspect the observation count to see dropped dates and the price revision.
   A failed refresh labels any previous result and does not substitute new data.
 - Chart ranges use the latest 21, 63 or 126 observations. Performance and drawdown
-  restart from unit wealth for each range. Summary cards and CSV export always
+  restart from unit wealth for each range. Summary cards and the header export always
   cover the full selected dates. Hover or focus the chart and use arrow keys.
 - Risk metrics lists available results and reasons for unavailable estimates.
   CSV export includes snapshot metadata and raw values. The preview uses
@@ -61,9 +61,45 @@ filter use the engine's flags. Selecting a date in the table updates the chart.
 
 Run the analytics checks in the web directory with Node 24 or newer.
 Set the optional URL for the integration test against the synthetic API.
-Leave it unset for the five offline tests.
+Leave it unset for the seven offline tests.
 
 ```powershell
 $env:RISKFORGE_TEST_URL = 'http://127.0.0.1:8080/api'
 npm test
 ```
+
+## Portfolio reports
+
+Edit portfolio supports signed weights totaling 100%. Equal weights sets all
+four assets to 25%. Expand Alert limits to enter percentages for historical
+VaR, historical CVaR, maximum drawdown and high-volatility probability.
+Blank disables a limit. Zero enables it. The web API triggers alerts only
+when an available, unrounded value strictly exceeds its limit.
+
+Open Reports and select Compare periods. The default earlier period spans the
+same number of calendar days, clipped at the start of the sample. You can
+change both dates. The earlier period must end before the current one begins.
+The dashboard reuses the holdings, confidence, limits, model settings and
+price revision. Check each period's effective date and observation count.
+Editing either comparison date clears the earlier results until the next run.
+
+The table subtracts previous values from current values before rounding.
+Rates use percentage points and ratios use absolute differences.
+Missing estimates keep their reasons and have no computed difference.
+
+### CSV formats
+
+- The in-memory metric CSV uses `as_of_date,metric,scope,value,status,note`.
+  The dashboard appends revision, source, requested dates, confidence,
+  observation count, pipe-separated dropped dates, limit, alert status, period
+  and `current_minus_previous`. Rates use decimals, so a difference of 0.01
+  represents one percentage point. Missing values are blank. Weight rows
+  record the allocation. The header export covers the current snapshot.
+  Compare CSV includes both periods with differences on current rows only.
+  Match metrics by name and scope.
+- The separate Module 7 file report uses `section,metric,value,unit,period,details`.
+  It includes settings and comparison sections. Its turbulent regime alert
+  includes equality. The browser does not write this file format.
+
+With the API URL set, the tests above check both CSV periods against the
+synthetic API and exercise equality at all four alert limits.

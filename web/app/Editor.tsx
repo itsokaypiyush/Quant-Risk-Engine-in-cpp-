@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { assets, colors, first, last, type Inputs } from "./risk";
+import { assets, alertLabels, limitNames, colors, first, last, type Inputs } from "./risk";
 
 export default function Editor({
   value,
@@ -14,8 +14,13 @@ export default function Editor({
   const [start, setStart] = useState(value.start);
   const [end, setEnd] = useState(value.end);
   const [confidence, setConfidence] = useState(value.confidence);
-  const [limit, setLimit] = useState(
-    value.limits ? String(Number((value.limits.historical_var * 100).toFixed(10))) : "",
+  const [limits, setLimits] = useState(() =>
+    Object.fromEntries(
+      limitNames.map((name) => {
+        const v = value.limits?.[name];
+        return [name, v === undefined ? "" : String(Number((v * 100).toFixed(10)))];
+      }),
+    ),
   );
   const [amounts, setAmounts] = useState(
     assets.map((s) => String(Number(((value.weights[s] ?? 0) * 100).toFixed(10)))),
@@ -36,7 +41,11 @@ export default function Editor({
             start,
             end,
             confidence,
-            limits: limit === "" ? undefined : { historical_var: Number(limit) / 100 },
+            limits: Object.fromEntries(
+              limitNames
+                .filter((name) => limits[name] !== "")
+                .map((name) => [name, Number(limits[name]) / 100]),
+            ),
             weights: Object.fromEntries(
               assets.flatMap((s, i) => (Number(amounts[i]) ? [[s, Number(amounts[i]) / 100]] : [])),
             ),
@@ -50,6 +59,16 @@ export default function Editor({
         </button>
       </div>
       <p>Set an asset to zero to exclude it. Negative weights represent short positions.</p>
+      <div className="row">
+        <b>Allocation</b>
+        <button
+          className="link"
+          type="button"
+          onClick={() => setAmounts(assets.map(() => String(100 / assets.length)))}
+        >
+          Equal weights
+        </button>
+      </div>
       {assets.map((s, i) => (
         <label className="weight row" key={s}>
           <span>
@@ -107,17 +126,24 @@ export default function Editor({
           ))}
         </select>
       </label>
-      <label className="row limit">
-        Daily VaR alert limit (%)
-        <input
-          type="number"
-          placeholder="Off"
-          step="any"
-          min="0"
-          value={limit}
-          onChange={(e) => setLimit(e.target.value)}
-        />
-      </label>
+      <details className="limits" open={Object.keys(value.limits ?? {}).length > 0}>
+        <summary>Alert limits (%)</summary>
+        <p>Leave blank to disable. Only values strictly above a limit trigger alerts.</p>
+        {limitNames.map((name) => (
+          <label className="row limit" key={name}>
+            {alertLabels[name]}
+            <input
+              type="number"
+              placeholder="Off"
+              step="any"
+              min="0"
+              max={name === "max_drawdown" || name === "high_vol_probability" ? 100 : undefined}
+              value={limits[name]}
+              onChange={(e) => setLimits({ ...limits, [name]: e.target.value })}
+            />
+          </label>
+        ))}
+      </details>
       {invalid && <p role="alert">{invalid}</p>}
       <button className="primary submit" disabled={!!invalid}>
         Run analysis <ArrowRight size={16} />

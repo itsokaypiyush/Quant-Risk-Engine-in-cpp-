@@ -3,12 +3,20 @@ export type Asset = (typeof assets)[number];
 export const colors = { TECH: "#54e2bd", BANK: "#709efe", ENERGY: "#b39aff", INDEX: "#f8bb68" };
 export const first = "2023-01-03",
   last = "2025-11-24";
+export const alertLabels = {
+  historical_var: "Daily VaR",
+  historical_cvar: "Daily CVaR",
+  max_drawdown: "Maximum drawdown",
+  high_vol_probability: "High-volatility probability",
+} as const;
+export type LimitName = keyof typeof alertLabels;
+export const limitNames = Object.keys(alertLabels) as LimitName[];
 export type Inputs = {
   weights: Partial<Record<Asset, number>>;
   start: string;
   end: string;
   confidence: number;
-  limits?: { historical_var: number };
+  limits?: Partial<Record<LimitName, number>>;
 };
 export const initial: Inputs = {
   weights: { TECH: 0.4, BANK: 0.25, ENERGY: 0.2, INDEX: 0.15 },
@@ -93,41 +101,19 @@ export async function post<T>(
   return data;
 }
 
-export function exportMetrics({ result: r, request: q }: Snapshot) {
-  const rows = [
-    [
-      "as_of_date",
-      "metric",
-      "scope",
-      "value",
-      "status",
-      "note",
-      "revision",
-      "source",
-      "start",
-      "end",
-      "confidence",
-    ],
-    ...r.metrics.map((m) => [
-      r.as_of_date,
-      m.name,
-      m.scope,
-      m.value ?? "",
-      m.value === null ? "unavailable" : "ok",
-      m.note,
-      r.revision,
-      r.source,
-      q.start,
-      q.end,
-      q.confidence,
-    ]),
-  ];
-  const csv = rows
-    .map((row) => row.map((cell) => '"' + String(cell).replaceAll('"', '""') + '"').join(","))
-    .join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  link.download = "riskforge-" + r.as_of_date + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+export async function analyze(
+  request: Inputs,
+  revision: string,
+  signal: AbortSignal,
+): Promise<Snapshot> {
+  const result = await post<Analysis>(
+    "analyses",
+    { ...request, revision, config: { evt_threshold: 0.01 } },
+    signal,
+  );
+  if (result.revision !== revision)
+    throw new Error("Price revision changed. Refresh the portfolio.");
+  if (!result.returns?.length)
+    throw new Error("No complete observations. Choose a different date range.");
+  return { request, result };
 }

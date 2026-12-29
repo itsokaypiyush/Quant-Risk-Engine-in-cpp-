@@ -11,21 +11,14 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import {
-  date,
-  pct,
-  initial,
-  post,
-  exportMetrics,
-  type Analysis,
-  type Inputs,
-  type Snapshot,
-} from "./risk";
+import { date, pct, initial, analyze, label, type Inputs, type Snapshot } from "./risk";
+import Reports from "./PeriodReports";
+import { exportMetrics } from "./reports";
 import Editor from "./Editor";
 import Backtest from "./Backtest";
 import { Overview, Metrics } from "./Overview";
 
-const tabs = ["Overview", "Risk metrics", "Backtesting"];
+const tabs = ["Overview", "Risk metrics", "Backtesting", "Reports"];
 export default function Dashboard() {
   const [tab, setTab] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -44,15 +37,8 @@ export default function Dashboard() {
     setError("");
     setAttempt(request);
     try {
-      const result = await post<Analysis>(
-        "analyses",
-        { ...request, revision: "sample-v1", config: { evt_threshold: 0.01 } },
-        current.signal,
-      );
-      if (current.signal.aborted) return;
-      if (!result.returns?.length)
-        throw new Error("No complete observations. Choose a different date range.");
-      setSnapshot({ request, result });
+      const next = await analyze(request, "sample-v1", current.signal);
+      if (!current.signal.aborted) setSnapshot(next);
     } catch (e) {
       if (!current.signal.aborted) setError((e as Error).message);
     } finally {
@@ -103,7 +89,8 @@ export default function Dashboard() {
               className="outline"
               disabled={!snapshot || busy}
               onClick={() => snapshot && exportMetrics(snapshot)}
-              aria-label="Export metrics CSV"
+              aria-label="Export current metrics CSV"
+              title="Current period metrics"
             >
               <Download size={16} />
               <span>Export CSV</span>
@@ -164,7 +151,8 @@ export default function Dashboard() {
             )}
             {r.alerts.map((a) => (
               <div role="alert" key={a.metric} className="notice">
-                Historical VaR of {pct(a.value)} exceeds the {pct(a.limit)} limit on {date(a.date)}.
+                {label(a.metric)} of {pct(a.value, 4)} exceeds the {pct(a.limit, 4)} limit on{" "}
+                {date(a.date)}.
               </div>
             ))}
             {tab === 0 ? (
@@ -175,8 +163,10 @@ export default function Dashboard() {
               />
             ) : tab === 1 ? (
               <Metrics snapshot={snapshot} />
-            ) : (
+            ) : tab === 2 ? (
               <Backtest key={JSON.stringify(q)} snapshot={snapshot} />
+            ) : (
+              <Reports key={JSON.stringify([q, r.revision])} snapshot={snapshot} />
             )}
             <footer>
               <button onClick={() => details.current?.showModal()}>
