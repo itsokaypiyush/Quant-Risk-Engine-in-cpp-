@@ -8,6 +8,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "Confidence.hpp"
+
 using namespace std;
 
 namespace qre {
@@ -163,15 +165,9 @@ void validateFit(const GeneralizedParetoFit& fit) {
     }
 }
 
-void validateConfidence(double confidence) {
-    if (!isfinite(confidence) || confidence <= 0.0 || confidence >= 1.0) {
-        throw invalid_argument("confidence must be between 0 and 1");
-    }
-}
-
 double tailQuantile(const GeneralizedParetoFit& fit, double confidence) {
     validateFit(fit);
-    validateConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
     const double tailProbability = 1.0 - confidence;
     if (tailProbability >= fit.exceedanceProbability) {
         throw domain_error(

@@ -45,7 +45,6 @@ public:
 
 private:
     static void validateReturns(const std::vector<double>& returns);
-    static double normalizeConfidence(double confidence);
 };
 
 } // namespace qre

@@ -26,7 +26,7 @@ public:
         double threshold,
         std::size_t minTailObservations = 20);
 
-    // confidence is a decimal probability, for example 0.995.
+    // confidence is a decimal probability or percentage, e.g. 0.995 or 99.5.
     // The requested quantile must lie beyond the fitted threshold.
     static double valueAtRisk(const GeneralizedParetoFit& fit,
                               double confidence);

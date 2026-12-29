@@ -70,3 +70,13 @@ TEST(ExtremeValueTheory, BoundPinnedFitIsNotConverged) {
     EXPECT_FALSE(fit.converged);
     EXPECT_GT(fit.iterations, 0u);
 }
+
+TEST(ExtremeValueTheory, AcceptsSameConfidenceFormatsAsRiskMetrics) {
+    const GeneralizedParetoFit fit{0, 0.1, 1, 1, 100, 100};
+    EXPECT_DOUBLE_EQ(ExtremeValueTheory::valueAtRisk(fit, 95),
+                     ExtremeValueTheory::valueAtRisk(fit, 0.95));
+    EXPECT_DOUBLE_EQ(ExtremeValueTheory::conditionalValueAtRisk(fit, 95),
+                     ExtremeValueTheory::conditionalValueAtRisk(fit, 0.95));
+    EXPECT_THROW(ExtremeValueTheory::valueAtRisk(fit, 1.2), invalid_argument);
+    EXPECT_THROW(ExtremeValueTheory::valueAtRisk(fit, 100), invalid_argument);
+}

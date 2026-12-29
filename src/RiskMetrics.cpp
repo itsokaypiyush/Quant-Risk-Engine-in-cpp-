@@ -8,6 +8,8 @@
 
 #include "qre/Statistics.hpp"
 
+#include "Confidence.hpp"
+
 using namespace std;
 
 namespace qre {
@@ -74,23 +76,10 @@ void RiskMetrics::validateReturns(const vector<double>& returns) {
     }
 }
 
-double RiskMetrics::normalizeConfidence(double confidence) {
-    if (confidence > 1.0) {
-        if (confidence < 1.5) {
-            throw invalid_argument("confidence must be between 0 and 1");
-        }
-        confidence /= 100.0;
-    }
-    if (!isfinite(confidence) || confidence <= 0.0 || confidence >= 1.0) {
-        throw invalid_argument("confidence must be between 0 and 1");
-    }
-    return confidence;
-}
-
 double RiskMetrics::historicalVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
 
     vector<double> sortedReturns = returns;
     sort(sortedReturns.begin(), sortedReturns.end());
@@ -109,7 +98,7 @@ double RiskMetrics::historicalVaR(const vector<double>& returns,
 double RiskMetrics::parametricVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
     if (returns.size() < 2) {
         throw invalid_argument("parametric VaR requires at least two returns");
     }
@@ -124,7 +113,7 @@ double RiskMetrics::parametricVaR(const vector<double>& returns,
 double RiskMetrics::historicalCVaR(const vector<double>& returns,
                                    double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
 
     vector<double> sortedReturns = returns;
     sort(sortedReturns.begin(), sortedReturns.end());
@@ -151,7 +140,7 @@ double RiskMetrics::cvar(const vector<double>& returns,
 double RiskMetrics::parametricCVaR(const vector<double>& returns,
                                   double confidence) {
     validateReturns(returns);
-    confidence = normalizeConfidence(confidence);
+    confidence = detail::normalizeConfidence(confidence);
     if (returns.size() < 2) {
         throw invalid_argument("parametric CVaR requires at least two returns");
     }
