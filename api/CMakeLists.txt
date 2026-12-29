@@ -16,7 +16,7 @@ riskforge_header(nlohmann/json.hpp
     aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
 
 find_package(Threads REQUIRED)
-add_library(riskforge_adapter STATIC Prices.cpp)
+add_library(riskforge_adapter STATIC Prices.cpp Service.cpp)
 target_include_directories(riskforge_adapter SYSTEM PUBLIC "${deps}")
 target_include_directories(riskforge_adapter PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(riskforge_adapter PUBLIC qre)
@@ -24,4 +24,22 @@ target_link_libraries(riskforge_adapter PUBLIC qre)
 if(QRE_BUILD_TESTS)
     target_sources(qre_tests PRIVATE tests/test_prices.cpp)
     target_link_libraries(qre_tests PRIVATE riskforge_adapter)
+endif()
+
+add_executable(riskforge_api main.cpp)
+target_link_libraries(riskforge_api PRIVATE riskforge_adapter Threads::Threads)
+if(WIN32)
+    target_compile_definitions(riskforge_api PRIVATE _WIN32_WINNT=0x0A00 NOMINMAX)
+    target_link_libraries(riskforge_api PRIVATE ws2_32)
+endif()
+if(MSVC)
+    target_compile_options(riskforge_api PRIVATE /bigobj)
+endif()
+
+if(QRE_BUILD_TESTS)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME RiskForge.Http
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_http.py"
+                "$<TARGET_FILE:riskforge_api>")
+    set_tests_properties(RiskForge.Http PROPERTIES TIMEOUT 90)
 endif()
