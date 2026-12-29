@@ -38,6 +38,7 @@ if(QRE_BUILD_TESTS)
         GIT_REPOSITORY https://github.com/google/googletest.git
         GIT_TAG v1.15.2)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    set(INSTALL_GTEST OFF CACHE BOOL "Skip test dependency installation" FORCE)
     FetchContent_MakeAvailable(googletest)
     enable_testing()
     add_executable(qre_tests
